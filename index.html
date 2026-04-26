@@ -1,0 +1,4461 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>ParkAI</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.css" />
+  <link rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.css" />
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.min.js"></script>
+  <script
+    src="https://cdn.jsdelivr.net/npm/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #1a1a2e;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    /* Phone frame */
+    .phone {
+      width: 393px;
+      height: 852px;
+      background: #f0f2f5;
+      border-radius: 48px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 40px 80px rgba(0, 0, 0, 0.5);
+      border: 10px solid #1a1a1a;
+    }
+
+    .screen {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Pages */
+    .page {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      background: #f0f2f5;
+      overflow: hidden;
+    }
+
+    .page.active {
+      display: flex;
+    }
+
+    /* Status bar */
+    .status-bar {
+      height: 44px;
+      background: #0d2137;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      flex-shrink: 0;
+    }
+
+    .status-bar .time {
+      color: #fff;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .status-bar .icons {
+      color: #fff;
+      font-size: 12px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    /* Bottom nav */
+    .bottom-nav {
+      height: 70px;
+      background: #fff;
+      border-top: 1px solid #e8eaed;
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      flex-shrink: 0;
+      padding-bottom: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 6px 16px;
+      border-radius: 12px;
+      transition: all 0.2s;
+    }
+
+    .nav-item svg {
+      width: 22px;
+      height: 22px;
+      stroke: #9ca3af;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .nav-item span {
+      font-size: 11px;
+      color: #9ca3af;
+      font-weight: 500;
+    }
+
+    .nav-item.active svg {
+      stroke: #0d2137;
+    }
+
+    .nav-item.active span {
+      color: #0d2137;
+      font-weight: 600;
+    }
+
+    /* ===== HOME PAGE ===== */
+    #page-home .header-area {
+      background: #0d2137;
+      padding: 12px 20px 16px;
+      flex-shrink: 0;
+    }
+
+    #page-home .search-bar {
+      background: #fff;
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #page-home .search-bar .pin-icon {
+      color: #0d2137;
+      font-size: 18px;
+    }
+
+    #page-home .search-bar .search-text {
+      flex: 1;
+    }
+
+    #page-home .search-bar .search-text p {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    #page-home .search-bar .search-text span {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    #page-home .search-bar .mic-btn {
+      width: 34px;
+      height: 34px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: #9ca3af;
+      font-size: 18px;
+    }
+
+    #page-home .search-bar .profile-btn {
+      width: 36px;
+      height: 36px;
+      background: #0d2137;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    #page-home .search-bar .profile-btn svg {
+      width: 18px;
+      height: 18px;
+      fill: #fff;
+    }
+
+    .map-container {
+      flex: 1;
+      background: #e8eff5;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .map-bg {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #dce8f0 0%, #e8f0e8 50%, #f0e8dc 100%);
+      position: relative;
+    }
+
+    .map-road-h {
+      position: absolute;
+      height: 12px;
+      background: #c8d4dc;
+      left: 0;
+      right: 0;
+    }
+
+    .map-road-v {
+      position: absolute;
+      width: 12px;
+      background: #c8d4dc;
+      top: 0;
+      bottom: 0;
+    }
+
+    .map-error {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -60%);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .map-error .error-icon {
+      width: 44px;
+      height: 44px;
+      background: #9ca3af;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 12px;
+      color: #fff;
+      font-size: 22px;
+    }
+
+    .map-error p.title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
+    }
+
+    .map-error p.sub {
+      font-size: 12px;
+      color: #9ca3af;
+      line-height: 1.5;
+    }
+
+    .location-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 40px;
+      height: 40px;
+      background: #fff;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .location-btn svg {
+      width: 20px;
+      height: 20px;
+      stroke: #374151;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .location-denied-toast {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #1f2937;
+      color: #fff;
+      padding: 12px 20px;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .nearby-sheet {
+      background: #fff;
+      border-radius: 20px 20px 0 0;
+      padding: 16px 20px 0;
+      flex-shrink: 0;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      background: #e5e7eb;
+      border-radius: 2px;
+      margin: 0 auto 14px;
+    }
+
+    .nearby-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .nearby-title h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #1a1a1a;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nearby-title h3 .p-icon {
+      width: 26px;
+      height: 26px;
+      background: #0d2137;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .nearby-title span {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    .parking-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .parking-item:last-child {
+      border-bottom: none;
+    }
+
+    .parking-thumb {
+      width: 60px;
+      height: 52px;
+      border-radius: 10px;
+      background: #374151;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .parking-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .parking-thumb-placeholder {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1f2937, #374151);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ca3af;
+      font-size: 20px;
+    }
+
+    .parking-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .parking-info h4 {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 3px;
+    }
+
+    .parking-info .avail {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      margin-bottom: 3px;
+    }
+
+    .parking-info .avail .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .parking-info .avail span {
+      font-size: 12px;
+      color: #374151;
+    }
+
+    .parking-info .meta {
+      font-size: 12px;
+      color: #9ca3af;
+      display: flex;
+      gap: 8px;
+    }
+
+    .parking-chevron {
+      color: #9ca3af;
+      font-size: 18px;
+    }
+
+    /* FAB */
+    .fab {
+      position: absolute;
+      bottom: 16px;
+      right: 16px;
+      width: 50px;
+      height: 50px;
+      background: #0d2137;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(13, 33, 55, 0.4);
+    }
+
+    .fab svg {
+      width: 22px;
+      height: 22px;
+      fill: #fff;
+    }
+
+    /* ===== BOOKING PAGE (Slot detail) ===== */
+    #page-booking {
+      background: #f0f2f5;
+    }
+
+    .booking-header {
+      background: #0d2137;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    .back-btn {
+      color: #fff;
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+    }
+
+    .booking-header-info {
+      flex: 1;
+    }
+
+    .booking-header-info h2 {
+      color: #fff;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .booking-header-info p {
+      color: #94a3b8;
+      font-size: 12px;
+    }
+
+    .status-pill {
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: 600;
+      background: #f59e0b;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .status-pill.limited {
+      background: #f59e0b;
+    }
+
+    .status-pill.available {
+      background: #10b981;
+    }
+
+    .status-pill.full {
+      background: #ef4444;
+    }
+
+    .availability-legend {
+      background: #fff;
+      padding: 12px 20px;
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      border-bottom: 1px solid #f3f4f6;
+      flex-shrink: 0;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: #374151;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    .booking-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .booking-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .booking-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+    }
+
+    .time-picker {
+      border: 1.5px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .time-picker span {
+      font-size: 16px;
+      color: #1a1a1a;
+    }
+
+    .time-picker svg {
+      width: 22px;
+      height: 22px;
+      stroke: #9ca3af;
+      fill: none;
+      stroke-width: 1.8;
+    }
+
+    .duration-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .duration-row label {
+      font-size: 14px;
+      color: #374151;
+      font-weight: 500;
+    }
+
+    .duration-control {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .dur-btn {
+      width: 36px;
+      height: 36px;
+      border: 2px solid #0d2137;
+      border-radius: 50%;
+      background: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #0d2137;
+      font-weight: 300;
+      line-height: 1;
+    }
+
+    .dur-value {
+      font-size: 17px;
+      font-weight: 700;
+      color: #1a1a1a;
+      min-width: 80px;
+      text-align: center;
+    }
+
+    .cost-table {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid #f3f4f6;
+    }
+
+    .cost-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    .cost-row.total {
+      color: #1a1a1a;
+      font-weight: 700;
+      font-size: 16px;
+      padding-top: 8px;
+      border-top: 1px solid #f3f4f6;
+    }
+
+    .vehicle-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    .vehicle-card h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+    }
+
+    .vehicle-item {
+      border: 2px solid #0d2137;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+
+    .vehicle-item .car-icon {
+      width: 44px;
+      height: 44px;
+      background: #f3f4f6;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .vehicle-item .v-info {
+      flex: 1;
+    }
+
+    .vehicle-item .v-name {
+      font-size: 15px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .vehicle-item .v-meta {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2px;
+      display: flex;
+      gap: 6px;
+    }
+
+    .vehicle-item .v-meta span {
+      background: #f3f4f6;
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .vehicle-check {
+      width: 26px;
+      height: 26px;
+      background: #0d2137;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 14px;
+    }
+
+    .book-btn {
+      background: #0d2137;
+      color: #fff;
+      border: none;
+      border-radius: 16px;
+      padding: 16px;
+      width: 100%;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      transition: background 0.2s;
+      margin-top: 4px;
+    }
+
+    .book-btn:hover {
+      background: #1a3a5c;
+    }
+
+    .book-btn:active {
+      transform: scale(0.98);
+    }
+
+    /* ===== ALERTS PAGE ===== */
+    #page-alerts {
+      background: #f0f2f5;
+    }
+
+    .alerts-header {
+      background: #0d2137;
+      padding: 14px 20px 16px;
+      flex-shrink: 0;
+    }
+
+    .alerts-header .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .alerts-header h2 {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .badge-count {
+      background: #ef4444;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-left: 8px;
+    }
+
+    .mark-read-btn {
+      color: #94a3b8;
+      font-size: 13px;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .gear-btn {
+      color: #94a3b8;
+      font-size: 20px;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .alerts-header .top-row-left {
+      display: flex;
+      align-items: center;
+    }
+
+    .alerts-search {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .alerts-search input {
+      background: none;
+      border: none;
+      outline: none;
+      color: #fff;
+      font-size: 14px;
+      flex: 1;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .alerts-search input::placeholder {
+      color: #94a3b8;
+    }
+
+    .alerts-tabs {
+      display: flex;
+      gap: 0;
+      background: #fff;
+      border-bottom: 1px solid #f3f4f6;
+      flex-shrink: 0;
+    }
+
+    .alerts-tab {
+      flex: 1;
+      padding: 12px 4px;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 500;
+      color: #9ca3af;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .alerts-tab.active {
+      color: #0d2137;
+      border-bottom-color: #0d2137;
+      font-weight: 600;
+    }
+
+    .alerts-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .alert-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .alert-top {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .alert-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .alert-icon.green {
+      background: #dcfce7;
+    }
+
+    .alert-icon.orange {
+      background: #fff7ed;
+    }
+
+    .alert-icon.blue {
+      background: #dbeafe;
+    }
+
+    .alert-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .alert-content h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .unread-dot {
+      width: 8px;
+      height: 8px;
+      background: #3b82f6;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .alert-content p {
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.45;
+      margin-bottom: 4px;
+    }
+
+    .alert-location {
+      font-size: 12px;
+      color: #9ca3af;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .alert-time {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-top: 2px;
+    }
+
+    .alert-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .alert-btn-primary {
+      flex: 1;
+      padding: 9px;
+      background: #0d2137;
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .alert-btn-secondary {
+      flex: 1;
+      padding: 9px;
+      background: #fff;
+      color: #0d2137;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+    }
+
+    .alert-avatar {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .alert-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .alert-avatar-placeholder {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #6b7280, #9ca3af);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    /* ===== PROFILE PAGE ===== */
+    #page-profile {
+      background: #f0f2f5;
+    }
+
+    .profile-header {
+      background: #0d2137;
+      padding: 20px 20px 28px;
+      flex-shrink: 0;
+      text-align: center;
+    }
+
+    .profile-avatar-wrap {
+      position: relative;
+      display: inline-block;
+      margin-bottom: 12px;
+    }
+
+    .profile-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6b7280, #9ca3af);
+      overflow: hidden;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .profile-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .avatar-cam {
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      width: 24px;
+      height: 24px;
+      background: #3b82f6;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      border: 2px solid #0d2137;
+    }
+
+    .profile-header h2 {
+      color: #fff;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .profile-header .email {
+      color: #94a3b8;
+      font-size: 13px;
+      margin-bottom: 6px;
+    }
+
+    .profile-header .member {
+      color: #94a3b8;
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .edit-profile-btn {
+      background: rgba(255, 255, 255, 0.12);
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      color: #fff;
+      border-radius: 12px;
+      padding: 9px 24px;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 12px auto 0;
+    }
+
+    .profile-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .stat-box {
+      background: #fff;
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .stat-box .stat-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+    }
+
+    .stat-box .stat-icon.green {
+      background: #dcfce7;
+    }
+
+    .stat-box .stat-icon.teal {
+      background: #d1fae5;
+    }
+
+    .stat-box .stat-info label {
+      font-size: 11px;
+      color: #9ca3af;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .stat-box .stat-info .val {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .profile-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .profile-card h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .community-score {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .trophy-icon {
+      font-size: 28px;
+    }
+
+    .score-num {
+      font-size: 28px;
+      font-weight: 700;
+      color: #f59e0b;
+    }
+
+    .achievement-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      background: #f3f4f6;
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #374151;
+    }
+
+    .badge .check {
+      color: #3b82f6;
+      font-size: 14px;
+    }
+
+    .vehicle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .vehicle-list-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .vehicle-list-item:last-child {
+      border-bottom: none;
+    }
+
+    .veh-thumb {
+      width: 56px;
+      height: 44px;
+      border-radius: 8px;
+      background: #e5e7eb;
+      overflow: hidden;
+    }
+
+    .veh-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .veh-info {
+      flex: 1;
+    }
+
+    .veh-info .plate {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ev-tag {
+      background: #dcfce7;
+      color: #166534;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .veh-info .model {
+      font-size: 13px;
+      color: #6b7280;
+      margin-bottom: 2px;
+    }
+
+    .veh-info .color {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .veh-info .charging {
+      font-size: 11px;
+      color: #6b7280;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .add-vehicle-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: 2px dashed #e5e7eb;
+      border-radius: 12px;
+      padding: 12px;
+      color: #9ca3af;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+      background: none;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* History */
+    .history-item {
+      display: flex;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .history-item:last-child {
+      border-bottom: none;
+    }
+
+    .history-thumb {
+      width: 70px;
+      height: 58px;
+      border-radius: 10px;
+      background: #374151;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .history-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .history-thumb-ph {
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #1f2937, #4b5563);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #9ca3af;
+      font-size: 24px;
+    }
+
+    .history-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .history-info h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 2px;
+    }
+
+    .history-info .addr {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .history-info .row {
+      display: flex;
+      gap: 10px;
+      font-size: 12px;
+      color: #6b7280;
+      margin-bottom: 2px;
+      align-items: center;
+    }
+
+    .history-info .row svg {
+      width: 13px;
+      height: 13px;
+      stroke: #9ca3af;
+      fill: none;
+      stroke-width: 2;
+    }
+
+    .history-bottom {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+    }
+
+    .stars {
+      display: flex;
+      gap: 2px;
+    }
+
+    .star {
+      font-size: 15px;
+      color: #f59e0b;
+    }
+
+    .star.empty {
+      color: #e5e7eb;
+    }
+
+    .rebook-btn {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #0d2137;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      background: none;
+      border: none;
+      font-family: 'Inter', sans-serif;
+    }
+
+    /* Settings sections */
+    .settings-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+
+    .settings-section h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .payment-card {
+      border: 1.5px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .payment-card.selected {
+      border-color: #0d2137;
+    }
+
+    .card-icon {
+      width: 36px;
+      height: 28px;
+      background: #e5e7eb;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .card-info {
+      flex: 1;
+    }
+
+    .card-info .name {
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+
+    .card-info .sub {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .default-badge {
+      background: #e5e7eb;
+      color: #374151;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    .delete-btn {
+      color: #ef4444;
+      font-size: 18px;
+      cursor: pointer;
+      background: none;
+      border: none;
+    }
+
+    .add-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #0d2137;
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .pref-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .pref-item:last-child {
+      border-bottom: none;
+    }
+
+    .pref-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .pref-left .pref-icon {
+      width: 32px;
+      height: 32px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .pref-right {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      color: #9ca3af;
+      font-size: 13px;
+    }
+
+    .pref-right svg {
+      width: 16px;
+      height: 16px;
+      stroke: #d1d5db;
+      fill: none;
+      stroke-width: 2.5;
+    }
+
+    .privacy-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .privacy-item:last-child {
+      border-bottom: none;
+    }
+
+    .privacy-item .left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .privacy-item .picon {
+      width: 32px;
+      height: 32px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .privacy-item .ptxt h4 {
+      font-size: 14px;
+      color: #374151;
+      font-weight: 500;
+    }
+
+    .privacy-item .ptxt p {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .privacy-item svg {
+      width: 16px;
+      height: 16px;
+      stroke: #d1d5db;
+      fill: none;
+      stroke-width: 2.5;
+    }
+
+    .delete-item {
+      border: 1.5px solid #fee2e2;
+      border-radius: 12px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      margin-top: 4px;
+    }
+
+    .delete-item .left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .delete-item .dicon {
+      width: 32px;
+      height: 32px;
+      background: #fee2e2;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .delete-item h4 {
+      font-size: 14px;
+      color: #ef4444;
+      font-weight: 600;
+    }
+
+    .delete-item p {
+      font-size: 12px;
+      color: #fca5a5;
+    }
+
+    .delete-item svg {
+      width: 16px;
+      height: 16px;
+      stroke: #ef4444;
+      fill: none;
+      stroke-width: 2.5;
+    }
+
+    .help-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid #f3f4f6;
+      cursor: pointer;
+    }
+
+    .help-item:last-child {
+      border-bottom: none;
+    }
+
+    .help-item .left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .help-item .hicon {
+      width: 32px;
+      height: 32px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .help-item svg {
+      width: 16px;
+      height: 16px;
+      stroke: #d1d5db;
+      fill: none;
+      stroke-width: 2.5;
+    }
+
+    .app-info-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 0;
+      border-bottom: 1px solid #f3f4f6;
+    }
+
+    .app-info-item:last-child {
+      border-bottom: none;
+    }
+
+    .app-info-item .left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .app-info-item .iicon {
+      width: 32px;
+      height: 32px;
+      background: #f3f4f6;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+    }
+
+    .app-info-item .right {
+      font-size: 13px;
+      color: #9ca3af;
+    }
+
+    .app-info-item.link {
+      cursor: pointer;
+    }
+
+    .app-info-item.link svg {
+      width: 16px;
+      height: 16px;
+      stroke: #d1d5db;
+      fill: none;
+      stroke-width: 2.5;
+    }
+
+    /* Toast */
+    .toast-container {
+      position: absolute;
+      bottom: 80px;
+      left: 16px;
+      right: 16px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #1f2937;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      pointer-events: none;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.success {
+      background: #065f46;
+    }
+
+    .toast.error {
+      background: #991b1b;
+    }
+
+    /* ===== MODALS ===== */
+    .bottom-modal {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-radius: 24px 24px 0 0;
+      padding: 20px 20px 30px;
+      z-index: 2000;
+      max-height: 88%;
+      overflow-y: auto;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+
+    .modal-header h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: #1a1a1a;
+    }
+
+    .modal-close {
+      background: #f3f4f6;
+      border: none;
+      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      font-size: 18px;
+      cursor: pointer;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-label {
+      font-size: 11px;
+      color: #9ca3af;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .modal-input {
+      width: 100%;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 15px;
+      font-family: 'Inter', sans-serif;
+      outline: none;
+      color: #1a1a1a;
+      background: #fff;
+    }
+
+    .modal-input:focus {
+      border-color: #0d2137;
+    }
+
+    .modal-btn-primary {
+      background: #0d2137;
+      color: #fff;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: 'Inter', sans-serif;
+      width: 100%;
+    }
+
+    .toggle-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid #f3f4f6;
+      font-size: 14px;
+      color: #374151;
+    }
+
+    .toggle-switch {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+      position: absolute;
+    }
+
+    .toggle-knob {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: #e5e7eb;
+      border-radius: 24px;
+      transition: 0.3s;
+    }
+
+    .toggle-knob:before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: #fff;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    .toggle-switch input:checked+.toggle-knob {
+      background: #0d2137;
+    }
+
+    .toggle-switch input:checked+.toggle-knob:before {
+      transform: translateX(20px);
+    }
+
+    .faq-item {
+      border: 1px solid #f3f4f6;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .faq-q {
+      padding: 12px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1a1a1a;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fafafa;
+    }
+
+    .faq-a {
+      padding: 0 14px;
+      font-size: 13px;
+      color: #6b7280;
+      line-height: 1.6;
+      max-height: 0;
+      overflow: hidden;
+      transition: all 0.3s;
+    }
+
+    .faq-a.open {
+      padding: 12px 14px;
+      max-height: 200px;
+    }
+
+    /* Hide routing panel, keep only the line */
+    .leaflet-routing-container {
+      display: none !important;
+    }
+
+    @keyframes spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar {
+      width: 0px;
+    }
+
+    /* Ripple */
+    .ripple {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ripple::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      width: 200%;
+      padding-bottom: 200%;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 50%;
+      opacity: 0;
+      transition: transform 0.4s, opacity 0.4s;
+    }
+
+    .ripple:active::after {
+      transform: translate(-50%, -50%) scale(1);
+      opacity: 1;
+      transition: 0s;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="phone">
+    <div class="screen">
+
+      <!-- ======== HOME PAGE ======== -->
+      <div id="page-home" class="page active">
+        <div class="status-bar">
+          <span class="time">9:41</span>
+          <div class="icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="white">
+              <rect x="0" y="4" width="3" height="8" rx="1" />
+              <rect x="4.5" y="2.5" width="3" height="9.5" rx="1" />
+              <rect x="9" y="1" width="3" height="11" rx="1" />
+              <rect x="13.5" y="0" width="2.5" height="12" rx="1" opacity="0.3" />
+            </svg>
+            <span>●●●</span>
+            <svg width="22" height="12" viewBox="0 0 22 12" fill="none">
+              <rect x="0.5" y="0.5" width="18" height="11" rx="2" stroke="white" stroke-opacity="0.5" />
+              <rect x="1.5" y="1.5" width="13" height="9" rx="1.5" fill="white" />
+              <path d="M20 4v4a2 2 0 000-4z" fill="white" fill-opacity="0.5" />
+            </svg>
+          </div>
+        </div>
+        <div id="home-header" class="header-area" style="position:relative;">
+          <div class="search-bar" style="position:relative;">
+            <span class="pin-icon">📍</span>
+            <input type="text" id="search-input" placeholder="Search destination..."
+              style="flex:1;border:none;outline:none;font-size:15px;font-family:Inter,sans-serif;color:#1a1a1a;background:transparent;"
+              oninput="searchDestination(this.value)"
+              onkeydown="if(event.key==='Enter'){doSearch(document.getElementById('search-input').value)}"
+              autocomplete="off" />
+            <button class="mic-btn" onclick="showToast('Voice search activated')">🎤</button>
+            <div id="home-profile-btn" onclick="switchPage('profile')"
+              style="width:36px;height:36px;background:#0d2137;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;overflow:hidden;border:2px solid rgba(255,255,255,0.3);font-size:13px;font-weight:700;color:#fff;font-family:Inter,sans-serif;">
+              SJ</div>
+          </div>
+          <!-- Search suggestions dropdown -->
+          <div id="search-suggestions"
+            style="display:none;position:absolute;top:100%;left:16px;right:16px;background:#fff;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,0.15);z-index:9999;overflow:hidden;margin-top:4px;max-height:220px;overflow-y:auto;">
+          </div>
+        </div>
+        <div class="map-container">
+          <div id="leaflet-map" style="width:100%;height:100%;z-index:1;"></div>
+          <div class="location-btn" id="locate-btn" onclick="locateUser()" style="z-index:999;">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+              <circle cx="12" cy="12" r="8" stroke-dasharray="2 2" />
+            </svg>
+          </div>
+          <div class="fab" onclick="showToast('Filter: Available • Limited • Full')" style="z-index:999;">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 6h16M7 12h10M10 18h4" />
+            </svg>
+          </div>
+        </div>
+        <div class="nearby-sheet">
+          <div class="sheet-handle"></div>
+          <div class="nearby-title">
+            <h3>
+              <div class="p-icon">P</div> Nearby Parking
+            </h3>
+            <span onclick="openModal('modal-all-lots')"
+              style="color:#3b82f6;font-size:13px;font-weight:600;cursor:pointer;">See all ›</span>
+          </div>
+          <div id="nearby-list">
+            <div
+              style="display:flex;align-items:center;justify-content:center;padding:20px;gap:10px;color:#9ca3af;font-size:13px;">
+              <div
+                style="width:16px;height:16px;border:2px solid #e5e7eb;border-top-color:#0d2137;border-radius:50%;animation:spin 0.8s linear infinite;">
+              </div>
+              Loading nearby parking...
+            </div>
+          </div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item active" id="nav-home" onclick="switchPage('home')">
+            <svg viewBox="0 0 24 24">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            <span>Home</span>
+          </div>
+          <div class="nav-item" id="nav-booking" onclick="switchPage('booking')">
+            <svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg>
+            <span>Bookings</span>
+          </div>
+          <div class="nav-item" id="nav-alerts" onclick="switchPage('alerts')">
+            <svg viewBox="0 0 24 24">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 01-3.46 0" />
+            </svg>
+            <span>Alerts</span>
+          </div>
+          <div class="nav-item" id="nav-messages" onclick="openModal('modal-chat-list')">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg>
+            <span>Messages</span>
+          </div>
+          <div class="nav-item" id="nav-profile" onclick="switchPage('profile')">
+            <svg viewBox="0 0 24 24">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg>
+            <span>Profile</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======== BOOKING PAGE ======== -->
+      <div id="page-booking" class="page">
+        <div class="status-bar">
+          <span class="time">9:41</span>
+          <div class="icons"><svg width="16" height="12" viewBox="0 0 16 12" fill="white">
+              <rect x="0" y="4" width="3" height="8" rx="1" />
+              <rect x="4.5" y="2.5" width="3" height="9.5" rx="1" />
+              <rect x="9" y="1" width="3" height="11" rx="1" />
+            </svg><span>🔋</span></div>
+        </div>
+        <div class="booking-header">
+          <button class="back-btn" onclick="switchPage('home')">‹</button>
+          <div class="booking-header-info">
+            <h2>Downtown Parkin...</h2>
+            <p>123 Main Street, City Center</p>
+          </div>
+          <div class="status-pill limited">Limited</div>
+        </div>
+        <div class="availability-legend">
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#10b981"></div> Available
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#f59e0b"></div> Limited
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot" style="background:#ef4444"></div> Full
+          </div>
+        </div>
+        <div class="booking-scroll">
+          <div class="booking-card">
+            <h3>Start Time</h3>
+            <div class="time-picker" onclick="showToast('Time picker opened')">
+              <span id="start-time">12:06 AM</span>
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <polyline points="12 6 12 12 16 14" />
+              </svg>
+            </div>
+          </div>
+          <div class="booking-card">
+            <h3>Duration &amp; Cost</h3>
+            <div class="duration-row">
+              <label>Parking Duration</label>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+              <button class="dur-btn ripple" onclick="changeDuration(-1)">−</button>
+              <span class="dur-value" id="duration-text">2 Hours</span>
+              <button class="dur-btn ripple" onclick="changeDuration(1)">+</button>
+            </div>
+            <div class="cost-table">
+              <div class="cost-row"><span id="cost-label">Base Rate ($5/hr × 2 hrs)</span><span
+                  id="cost-base">$10.00</span></div>
+              <div class="cost-row"><span>Tax (8%)</span><span id="cost-tax">$0.80</span></div>
+              <div class="cost-row total"><span>Total</span><span id="cost-total">$10.80</span></div>
+            </div>
+          </div>
+          <div class="vehicle-card">
+            <h3>Select Vehicle</h3>
+            <div class="vehicle-item ripple" onclick="selectVehicle(0)">
+              <div class="car-icon">🚗</div>
+              <div class="v-info">
+                <div class="v-name">Toyota Camry</div>
+                <div class="v-meta"><span>ABC-1234</span><span>Silver</span></div>
+              </div>
+              <div class="vehicle-check" id="check-0">✓</div>
+            </div>
+            <div class="vehicle-item ripple" id="vehicle-1" style="border-color:#e5e7eb;" onclick="selectVehicle(1)">
+              <div class="car-icon">⚡</div>
+              <div class="v-info">
+                <div class="v-name">Tesla Model 3</div>
+                <div class="v-meta"><span>XYZ-5678</span><span>White</span></div>
+              </div>
+              <div class="vehicle-check" id="check-1" style="background:#e5e7eb;color:#9ca3af;">✓</div>
+            </div>
+            <button class="book-btn ripple" onclick="confirmBooking()">Confirm Booking</button>
+          </div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item" onclick="switchPage('home')"><svg viewBox="0 0 24 24">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg><span>Home</span></div>
+          <div class="nav-item active" onclick="switchPage('booking')"><svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg><span>Bookings</span></div>
+          <div class="nav-item" onclick="switchPage('alerts')"><svg viewBox="0 0 24 24">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 01-3.46 0" />
+            </svg><span>Alerts</span></div>
+          <div class="nav-item" onclick="openModal('modal-chat-list')"><svg viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg><span>Messages</span></div>
+          <div class="nav-item" onclick="switchPage('profile')"><svg viewBox="0 0 24 24">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg><span>Profile</span></div>
+        </div>
+      </div>
+
+      <!-- ======== ALERTS PAGE ======== -->
+      <div id="page-alerts" class="page">
+        <div class="status-bar">
+          <span class="time">9:41</span>
+          <div class="icons"><svg width="16" height="12" viewBox="0 0 16 12" fill="white">
+              <rect x="0" y="4" width="3" height="8" rx="1" />
+              <rect x="4.5" y="2.5" width="3" height="9.5" rx="1" />
+              <rect x="9" y="1" width="3" height="11" rx="1" />
+            </svg><span>🔋</span></div>
+        </div>
+        <div class="alerts-header">
+          <div class="top-row">
+            <div class="top-row-left">
+              <h2>Notifications</h2>
+              <div class="badge-count">3</div>
+            </div>
+            <div style="display:flex;gap:12px;align-items:center;">
+              <button class="mark-read-btn" onclick="markAllRead()">Mark all read</button>
+              <button class="gear-btn" onclick="showToast('Notification settings')">⚙️</button>
+            </div>
+          </div>
+          <div class="alerts-search">
+            <span style="color:#94a3b8;font-size:16px;">🔍</span>
+            <input type="text" placeholder="Search notifications..." oninput="filterAlerts(this.value)" />
+          </div>
+        </div>
+        <div class="alerts-tabs">
+          <div class="alerts-tab active" onclick="switchAlertsTab(this,'all')">All</div>
+          <div class="alerts-tab" onclick="switchAlertsTab(this,'unread')">Unread</div>
+          <div class="alerts-tab" onclick="switchAlertsTab(this,'today')">Today</div>
+          <div class="alerts-tab" onclick="switchAlertsTab(this,'week')">This W...</div>
+        </div>
+        <div class="alerts-scroll">
+          <div class="alert-card">
+            <div class="alert-top">
+              <div class="alert-icon green"><span>🅿️</span></div>
+              <div class="alert-content">
+                <h4>
+                  <div class="unread-dot"></div> Parking Available
+                </h4>
+                <p>Downtown Garage A now has 15 spots available. Price dropped to ...</p>
+                <div class="alert-location">📍 Downtown Garage A</div>
+                <div class="alert-time">5m ago</div>
+              </div>
+            </div>
+            <div class="alert-actions">
+              <button class="alert-btn-primary ripple" onclick="showToast('Opening navigation...')">Navigate
+                Now</button>
+              <button class="alert-btn-secondary ripple" onclick="switchPage('booking')">Book Slot</button>
+            </div>
+          </div>
+          <div class="alert-card">
+            <div class="alert-top">
+              <div class="alert-icon orange"><span>⏱️</span></div>
+              <div class="alert-content">
+                <h4>
+                  <div class="unread-dot"></div> Booking Expiring Soon
+                </h4>
+                <p>Your parking reservation at City Center expires in 30 minutes.</p>
+                <div class="alert-location">📍 City Center Parking</div>
+                <div class="alert-time">15m ago</div>
+              </div>
+            </div>
+            <div class="alert-actions">
+              <button class="alert-btn-primary ripple"
+                onclick="showToast('Booking extended by 1 hour!','success')">Extend Booking</button>
+              <button class="alert-btn-secondary ripple" onclick="showToast('Opening booking details...')">View
+                Details</button>
+            </div>
+          </div>
+          <div class="alert-card">
+            <div class="alert-top">
+              <div class="alert-avatar">
+                <div class="alert-avatar-placeholder">S</div>
+              </div>
+              <div class="alert-content">
+                <h4>
+                  <div class="unread-dot"></div> New Message from Sarah
+                </h4>
+                <p>Hi! I'm leaving in 10 minutes. My spot B-23 will be available.</p>
+                <div class="alert-time">1h ago</div>
+              </div>
+            </div>
+            <div class="alert-actions">
+              <button class="alert-btn-primary ripple" onclick="showToast('Booking slot B-23...','success')">Book Slot
+                B-23</button>
+              <button class="alert-btn-secondary ripple" onclick="showToast('Opening chat...')">Reply</button>
+            </div>
+          </div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item" onclick="switchPage('home')"><svg viewBox="0 0 24 24">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg><span>Home</span></div>
+          <div class="nav-item" onclick="switchPage('booking')"><svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg><span>Bookings</span></div>
+          <div class="nav-item active" onclick="switchPage('alerts')"><svg viewBox="0 0 24 24">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 01-3.46 0" />
+            </svg><span>Alerts</span></div>
+          <div class="nav-item" onclick="openModal('modal-chat-list')"><svg viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg><span>Messages</span></div>
+          <div class="nav-item" onclick="switchPage('profile')"><svg viewBox="0 0 24 24">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg><span>Profile</span></div>
+        </div>
+      </div>
+
+      <!-- ======== PROFILE PAGE ======== -->
+      <div id="page-profile" class="page">
+        <div class="status-bar">
+          <span class="time">9:41</span>
+          <div class="icons"><svg width="16" height="12" viewBox="0 0 16 12" fill="white">
+              <rect x="0" y="4" width="3" height="8" rx="1" />
+              <rect x="4.5" y="2.5" width="3" height="9.5" rx="1" />
+              <rect x="9" y="1" width="3" height="11" rx="1" />
+            </svg><span>🔋</span></div>
+        </div>
+        <div class="profile-header">
+          <div class="profile-avatar-wrap">
+            <div class="profile-avatar" id="profile-avatar-display"
+              style="width:84px;height:84px;border-radius:50%;overflow:hidden;border:3px solid rgba(255,255,255,0.3);margin:0 auto;">
+              <div
+                style="width:100%;height:100%;background:linear-gradient(135deg,#4b6cb7,#182848);display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;color:#fff;"
+                id="profile-avatar-initials">SJ</div>
+            </div>
+            <div class="avatar-cam" onclick="showToast('Photo upload coming soon...')"
+              style="position:absolute;bottom:2px;right:2px;width:26px;height:26px;background:#3b82f6;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;border:2px solid #0d2137;cursor:pointer;">
+              📷</div>
+          </div>
+          <h2 id="profile-display-name">Sarah Johnson</h2>
+          <div class="email" id="profile-display-email"><a href="/cdn-cgi/l/email-protection" class="__cf_email__"
+              data-cfemail="186b796a797036727770766b7776587d75797174367b7775">[email&#160;protected]</a></div>
+          <div class="member">📅 Member since January 2024</div>
+          <button class="edit-profile-btn ripple" onclick="openEditProfile()">✏️ Edit Profile</button>
+        </div>
+        <div class="profile-scroll">
+          <div class="stats-row">
+            <div class="stat-box">
+              <div class="stat-icon green">🅿️</div>
+              <div class="stat-info"><label>Sessions</label>
+                <div class="val">127</div>
+              </div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-icon teal">🐖</div>
+              <div class="stat-info"><label>Saved</label>
+                <div class="val">$342.50</div>
+              </div>
+            </div>
+          </div>
+          <div class="profile-card">
+            <div class="community-score">
+              <span class="trophy-icon">🏆</span>
+              <div>
+                <div style="font-size:12px;color:#9ca3af;margin-bottom:2px;">Community Score</div>
+                <div class="score-num">89</div>
+              </div>
+            </div>
+            <div style="font-size:13px;font-weight:600;color:#374151;margin-bottom:8px;">Achievements</div>
+            <div class="achievement-badges">
+              <div class="badge"><span class="check">✔</span> Early Adopter</div>
+              <div class="badge"><span class="check">✔</span> Top Contributor</div>
+              <div class="badge"><span class="check">✔</span> Eco Warrior</div>
+            </div>
+          </div>
+          <div class="profile-card">
+            <h3>🚗 My Vehicles <button class="add-btn" onclick="openModal('modal-add-vehicle')">+</button></h3>
+            <div class="vehicle-list" id="vehicle-list">
+              <div class="vehicle-list-item ripple" onclick="openVehicleDetail(0)">
+                <div class="veh-thumb">
+                  <div
+                    style="width:100%;height:100%;background:linear-gradient(135deg,#e5e7eb,#d1d5db);display:flex;align-items:center;justify-content:center;font-size:22px;">
+                    🚗</div>
+                </div>
+                <div class="veh-info">
+                  <div class="plate">ABC-1234 <span class="ev-tag">⚡ EV</span></div>
+                  <div class="model">2023 Tesla Model 3</div>
+                  <div class="color">Pearl White</div>
+                </div>
+                <span style="color:#9ca3af;font-size:18px;">›</span>
+              </div>
+              <div class="vehicle-list-item ripple" onclick="openVehicleDetail(1)">
+                <div class="veh-thumb">
+                  <div
+                    style="width:100%;height:100%;background:linear-gradient(135deg,#e5e7eb,#d1d5db);display:flex;align-items:center;justify-content:center;font-size:22px;">
+                    🚙</div>
+                </div>
+                <div class="veh-info">
+                  <div class="plate">XYZ-5678</div>
+                  <div class="model">2021 Honda Civic</div>
+                  <div class="color">Sonic Gray</div>
+                </div>
+                <span style="color:#9ca3af;font-size:18px;">›</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trusted Users -->
+          <div class="profile-card">
+            <h3>👥 Trusted Users <button class="add-btn" onclick="openModal('modal-add-trusted')">+</button></h3>
+            <p style="font-size:12px;color:#9ca3af;margin-bottom:12px;">Family & friends who can share your vehicles</p>
+            <div id="trusted-list">
+              <div class="vehicle-list-item ripple" onclick="openTrustedDetail(0)">
+                <div
+                  style="width:42px;height:42px;background:linear-gradient(135deg,#dbeafe,#bfdbfe);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+                  👨</div>
+                <div class="veh-info">
+                  <div class="plate" style="font-size:14px;">Rahul Sharma</div>
+                  <div class="model">Husband · ABC-1234</div>
+                </div>
+                <span
+                  style="background:#dcfce7;color:#166534;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;">Active</span>
+              </div>
+              <div class="vehicle-list-item ripple" onclick="openTrustedDetail(1)">
+                <div
+                  style="width:42px;height:42px;background:linear-gradient(135deg,#fce7f3,#fbcfe8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+                  👩</div>
+                <div class="veh-info">
+                  <div class="plate" style="font-size:14px;">Priya Johnson</div>
+                  <div class="model">Sister · XYZ-5678</div>
+                </div>
+                <span
+                  style="background:#fef9c3;color:#854d0e;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;">Pending</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Messages -->
+          <div class="profile-card">
+            <h3>💬 Messages</h3>
+            <div id="chat-list">
+              <div class="vehicle-list-item ripple"
+                onclick="openChat('Sarah M.','Hi! I\'m leaving in 10 min. My spot B-23 is free!')">
+                <div
+                  style="width:42px;height:42px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+                  👩</div>
+                <div class="veh-info">
+                  <div class="plate" style="font-size:14px;">Sarah M.</div>
+                  <div class="model" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;">
+                    Hi! I'm leaving in 10 min...</div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;"><span
+                    style="font-size:11px;color:#9ca3af;">5m</span>
+                  <div
+                    style="width:18px;height:18px;background:#3b82f6;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;font-weight:700;">
+                    1</div>
+                </div>
+              </div>
+              <div class="vehicle-list-item ripple" onclick="openChat('Amit K.','Is spot A3 still available?')">
+                <div
+                  style="width:42px;height:42px;background:linear-gradient(135deg,#dcfce7,#bbf7d0);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">
+                  👨</div>
+                <div class="veh-info">
+                  <div class="plate" style="font-size:14px;">Amit K.</div>
+                  <div class="model">Is spot A3 still available?</div>
+                </div>
+                <span style="font-size:11px;color:#9ca3af;">1h</span>
+              </div>
+            </div>
+          </div>
+          <div class="profile-card">
+            <h3>⏱️ Parking History</h3>
+            <div class="history-item ripple"
+              onclick="openHistoryDetail('Downtown Plaza Parking','$24.50','8h 15m','2026-01-28')">
+              <div class="history-thumb">
+                <div class="history-thumb-ph">🏢</div>
+              </div>
+              <div class="history-info">
+                <h4>Downtown Plaza Parking</h4>
+                <div class="addr">📍 123 Main St, Downtown</div>
+                <div class="row"><svg viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg> 2026-01-28 · 09:30 AM – 05:45 PM</div>
+                <div class="row"><svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg> 8h 15m <strong style="color:#1a1a1a;margin-left:auto;">$24.50</strong></div>
+                <div class="history-bottom">
+                  <div class="stars"><span class="star">★</span><span class="star">★</span><span
+                      class="star">★</span><span class="star">★</span><span class="star empty">★</span></div>
+                  <button class="rebook-btn" onclick="event.stopPropagation();rebookParking('Downtown Plaza Parking')">↺
+                    Rebook</button>
+                </div>
+              </div>
+            </div>
+            <div class="history-item ripple"
+              onclick="openHistoryDetail('Airport Long-Term Parking','$45.00','14h 30m','2026-01-25')">
+              <div class="history-thumb">
+                <div class="history-thumb-ph">✈️</div>
+              </div>
+              <div class="history-info">
+                <h4>Airport Long-Term Parking</h4>
+                <div class="addr">📍 Airport Terminal 2</div>
+                <div class="row"><svg viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg> 2026-01-25 · 06:00 AM – 08:30 PM</div>
+                <div class="row"><svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg> 14h 30m <strong style="color:#1a1a1a;margin-left:auto;">$45.00</strong></div>
+                <div class="history-bottom">
+                  <div class="stars"><span class="star">★</span><span class="star">★</span><span
+                      class="star">★</span><span class="star">★</span><span class="star">★</span></div>
+                  <button class="rebook-btn"
+                    onclick="event.stopPropagation();rebookParking('Airport Long-Term Parking')">↺ Rebook</button>
+                </div>
+              </div>
+            </div>
+            <div class="history-item ripple"
+              onclick="openHistoryDetail('City Center Garage','$12.00','3h 45m','2026-01-22')">
+              <div class="history-thumb">
+                <div class="history-thumb-ph">🏗️</div>
+              </div>
+              <div class="history-info">
+                <h4>City Center Garage</h4>
+                <div class="addr">📍 456 Oak Avenue</div>
+                <div class="row"><svg viewBox="0 0 24 24">
+                    <rect x="3" y="4" width="18" height="18" rx="2" />
+                    <line x1="3" y1="10" x2="21" y2="10" />
+                  </svg> 2026-01-22 · 02:15 PM – 06:00 PM</div>
+                <div class="row"><svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg> 3h 45m <strong style="color:#1a1a1a;margin-left:auto;">$12.00</strong></div>
+                <div class="history-bottom">
+                  <div class="stars"><span class="star">★</span><span class="star">★</span><span
+                      class="star">★</span><span class="star empty">★</span><span class="star empty">★</span></div>
+                  <button class="rebook-btn" onclick="event.stopPropagation();rebookParking('City Center Garage')">↺
+                    Rebook</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <!-- Payment Methods -->
+          <div class="settings-section">
+            <h3 style="display:flex;justify-content:space-between;align-items:center;">💳 Payment Methods <button
+                class="add-btn" onclick="openModal('modal-add-card')">+</button></h3>
+            <div class="payment-card selected ripple" id="card-visa" onclick="setDefaultCard('visa')">
+              <div class="card-icon">💳</div>
+              <div class="card-info">
+                <div class="name">Visa •••• 4242</div>
+                <div class="sub">Sarah Johnson · Expires 12/26</div>
+              </div>
+              <span class="default-badge" id="badge-visa">Default</span>
+            </div>
+            <div class="payment-card ripple" id="card-mc" onclick="setDefaultCard('mc')">
+              <div class="card-icon">💳</div>
+              <div class="card-info">
+                <div class="name">Mastercard •••• 8888</div>
+                <div class="sub">Sarah Johnson · Expires 09/27</div>
+              </div>
+              <button class="delete-btn" onclick="event.stopPropagation();deleteCard('mc')">🗑️</button>
+            </div>
+          </div>
+          <!-- Preferences -->
+          <div class="settings-section">
+            <h3>⚙️ Preferences</h3>
+            <div class="pref-item ripple"
+              onclick="openPrefModal('unit','Measurement Units',['Miles','Kilometers'],'Miles')">
+              <div class="pref-left">
+                <div class="pref-icon">📏</div> Measurement Units
+              </div>
+              <div class="pref-right" id="pref-unit">Miles <svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+            <div class="pref-item ripple" onclick="openCurrencyModal()">
+              <div class="pref-left">
+                <div class="pref-icon">💰</div> Currency
+              </div>
+              <div class="pref-right" id="pref-currency">USD ($) <svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+            <div class="pref-item ripple"
+              onclick="openPrefModal('mapstyle','Map Style',['Standard','Satellite','Dark','Terrain'],'Standard')">
+              <div class="pref-left">
+                <div class="pref-icon">🗺️</div> Map Style
+              </div>
+              <div class="pref-right" id="pref-mapstyle">Standard <svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+            <div class="pref-item ripple" onclick="openModal('modal-notifications')">
+              <div class="pref-left">
+                <div class="pref-icon">🔔</div> Notification Settings
+              </div>
+              <div class="pref-right">Manage <svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+            <div class="pref-item ripple"
+              onclick="openPrefModal('lang','Language',['English','বাংলা','हिंदी','العربية','Español'],'English')">
+              <div class="pref-left">
+                <div class="pref-icon">🌐</div> Language
+              </div>
+              <div class="pref-right" id="pref-lang">English <svg viewBox="0 0 24 24">
+                  <polyline points="9 18 15 12 9 6" />
+                </svg></div>
+            </div>
+          </div>
+          <!-- Privacy -->
+          <div class="settings-section">
+            <h3>🛡️ Privacy &amp; Security</h3>
+            <div class="privacy-item ripple" onclick="openModal('modal-datasharing')">
+              <div class="left">
+                <div class="picon">↗️</div>
+                <div class="ptxt">
+                  <h4>Data Sharing Settings</h4>
+                  <p>Control what data you share</p>
+                </div>
+              </div>
+              <svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+            <div class="delete-item ripple" onclick="confirmDelete()">
+              <div class="left">
+                <div class="dicon">🗑️</div>
+                <div class="ptxt">
+                  <h4 style="color:#ef4444;font-size:14px;font-weight:600;">Delete Account</h4>
+                  <p style="font-size:12px;color:#fca5a5;">Permanently delete your account</p>
+                </div>
+              </div>
+              <svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+          </div>
+          <!-- Help -->
+          <div class="settings-section">
+            <h3>❓ Help &amp; Support</h3>
+            <div class="help-item ripple" onclick="openModal('modal-faq')">
+              <div class="left">
+                <div class="hicon">💬</div> Frequently Asked Questions
+              </div>
+              <svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+            <div class="help-item ripple" onclick="openModal('modal-support')">
+              <div class="left">
+                <div class="hicon">🎧</div> Contact Support
+              </div>
+              <svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+            <div class="help-item ripple" onclick="startTutorial()">
+              <div class="left">
+                <div class="hicon">🎓</div> Restart App Tutorial
+              </div>
+              <svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+          </div>
+          <!-- Sign Out -->
+          <div style="background:#fff;border-radius:16px;padding:6px;margin-bottom:12px;">
+            <button onclick="doSignOut()"
+              style="width:100%;padding:14px;background:none;border:none;border-radius:12px;color:#ef4444;font-size:15px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:8px;">
+              🚪 Sign Out
+            </button>
+          </div>
+          <!-- App Info -->
+          <div class="settings-section">
+            <h3>ℹ️ App Information</h3>
+            <div class="app-info-item">
+              <div class="left">
+                <div class="iicon">📱</div> App Version
+              </div>
+              <div class="right">1.0.0</div>
+            </div>
+            <div class="app-info-item link ripple" onclick="openModal('modal-tos')">
+              <div class="left">
+                <div class="iicon">📄</div> Terms of Service
+              </div><svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+            <div class="app-info-item link ripple" onclick="openModal('modal-privacy')">
+              <div class="left">
+                <div class="iicon">🔒</div> Privacy Policy
+              </div><svg viewBox="0 0 24 24">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+        <div class="bottom-nav">
+          <div class="nav-item" onclick="switchPage('home')"><svg viewBox="0 0 24 24">
+              <path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg><span>Home</span></div>
+          <div class="nav-item" onclick="switchPage('booking')"><svg viewBox="0 0 24 24">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <line x1="16" y1="2" x2="16" y2="6" />
+              <line x1="8" y1="2" x2="8" y2="6" />
+              <line x1="3" y1="10" x2="21" y2="10" />
+            </svg><span>Bookings</span></div>
+          <div class="nav-item" onclick="switchPage('alerts')"><svg viewBox="0 0 24 24">
+              <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+              <path d="M13.73 21a2 2 0 01-3.46 0" />
+            </svg><span>Alerts</span></div>
+          <div class="nav-item" onclick="openModal('modal-chat-list')"><svg viewBox="0 0 24 24">
+              <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+            </svg><span>Messages</span></div>
+          <div class="nav-item active" onclick="switchPage('profile')"><svg viewBox="0 0 24 24">
+              <path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
+              <circle cx="12" cy="7" r="4" />
+            </svg><span>Profile</span></div>
+        </div>
+      </div>
+
+      <!-- ======== MODALS ======== -->
+      <!-- Google Account Picker -->
+      <div id="modal-google-picker" class="bottom-modal" style="display:none;z-index:2100;">
+        <div class="modal-header" style="border-bottom:1px solid #f3f4f6;">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <svg width="22" height="22" viewBox="0 0 48 48">
+              <path fill="#EA4335"
+                d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+              <path fill="#4285F4"
+                d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+              <path fill="#FBBC05"
+                d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+              <path fill="#34A853"
+                d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+            </svg>
+            <h3 style="font-size:15px;">Sign in with Google</h3>
+          </div>
+          <button class="modal-close" onclick="closeModal('modal-google-picker')">×</button>
+        </div>
+        <p style="font-size:12px;color:#9ca3af;padding:12px 20px 4px;">Choose an account to continue to ParkAI</p>
+        <div style="display:flex;flex-direction:column;gap:2px;padding:8px 16px 16px;">
+          <div onclick="selectGoogleAccount('Tapu Das','tapu.das@gmail.com','TD')"
+            style="display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:14px;cursor:pointer;border:1.5px solid #e5e7eb;margin-bottom:8px;"
+            onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background=''">
+            <div
+              style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#4285F4,#1a73e8);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;">
+              TD</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;">Tapu Das</div>
+              <div style="font-size:12px;color:#9ca3af;">tapu.das@gmail.com</div>
+            </div>
+            <span style="font-size:18px;color:#9ca3af;">›</span>
+          </div>
+          <div onclick="selectGoogleAccount('Rahul Sharma','rahul.sharma@gmail.com','RS')"
+            style="display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:14px;cursor:pointer;border:1.5px solid #e5e7eb;margin-bottom:8px;"
+            onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background=''">
+            <div
+              style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,#34A853,#1e8e3e);display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700;color:#fff;flex-shrink:0;">
+              RS</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:14px;font-weight:700;color:#1a1a1a;">Rahul Sharma</div>
+              <div style="font-size:12px;color:#9ca3af;">rahul.sharma@gmail.com</div>
+            </div>
+            <span style="font-size:18px;color:#9ca3af;">›</span>
+          </div>
+          <div onclick="showGoogleCustomInput()"
+            style="display:flex;align-items:center;gap:14px;padding:13px 12px;border-radius:14px;cursor:pointer;border:1.5px dashed #e5e7eb;"
+            onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background=''">
+            <div
+              style="width:44px;height:44px;border-radius:50%;background:#f3f4f6;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0;">
+              +</div>
+            <div style="flex:1;min-width:0;">
+              <div style="font-size:14px;font-weight:600;color:#374151;">Use another account</div>
+              <div style="font-size:12px;color:#9ca3af;">Sign in with a different Google account</div>
+            </div>
+          </div>
+        </div>
+        <!-- Custom Google input (hidden by default) -->
+        <div id="google-custom-input" style="display:none;padding:0 16px 16px;">
+          <div style="height:1px;background:#f3f4f6;margin-bottom:14px;"></div>
+          <input id="google-custom-email" type="email" placeholder="Enter your Google email"
+            style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:12px 14px;font-size:14px;font-family:Inter,sans-serif;outline:none;background:#fff;margin-bottom:10px;" />
+          <input id="google-custom-name" type="text" placeholder="Your name"
+            style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:12px 14px;font-size:14px;font-family:Inter,sans-serif;outline:none;background:#fff;margin-bottom:10px;" />
+          <button onclick="doCustomGoogleSignIn()"
+            style="width:100%;background:#4285F4;color:#fff;border:none;border-radius:12px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">Continue</button>
+        </div>
+      </div>
+
+      <!-- Generic modal shell -->
+      <div id="modal-overlay" onclick="closeAllModals()"
+        style="display:none;position:absolute;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1999;">
+      </div>
+
+      <!-- Edit Profile -->
+      <div id="modal-edit" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Edit Profile</h3><button class="modal-close" onclick="closeModal('modal-edit')">×</button>
+        </div>
+
+        <div style="display:flex;flex-direction:column;align-items:center;margin-bottom:20px;gap:10px;">
+          <div id="modal-avatar-preview"
+            style="width:86px;height:86px;border-radius:50%;background:linear-gradient(135deg,#4b6cb7,#182848);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700;color:#fff;overflow:hidden;border:3px solid #e5e7eb;">
+            SJ</div>
+          <label
+            style="background:#e0e7ff;color:#3730a3;border:none;border-radius:10px;padding:7px 18px;font-size:13px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">
+            Change Photo
+            <input type="file" accept="image/*" style="display:none;" onchange="changePhoto(this)" />
+          </label>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div><label class="modal-label">Full Name</label><input id="edit-name" type="text" class="modal-input"
+              value="Sarah Johnson" /></div>
+          <div><label class="modal-label">Email</label><input id="edit-email" type="email" class="modal-input"
+              value="sarah.johnson@email.com" /></div>
+          <div><label class="modal-label">Phone</label><input id="edit-phone" type="tel" class="modal-input"
+              value="+91 98765 43210" /></div>
+          <button onclick="saveProfile()" class="modal-btn-primary">Save Changes</button>
+        </div>
+      </div>
+
+      <!-- Add Vehicle -->
+      <div id="modal-add-vehicle" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Add Vehicle</h3><button class="modal-close" onclick="closeModal('modal-add-vehicle')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div><label class="modal-label">Plate Number</label><input id="veh-plate" type="text" class="modal-input"
+              placeholder="e.g. DL 01 AB 1234" /></div>
+          <div><label class="modal-label">Make & Model</label><input id="veh-model" type="text" class="modal-input"
+              placeholder="e.g. Honda City 2022" /></div>
+          <div><label class="modal-label">Color</label><input id="veh-color" type="text" class="modal-input"
+              placeholder="e.g. White" /></div>
+          <div><label class="modal-label">Type</label>
+            <select id="veh-type" class="modal-input">
+              <option>Sedan</option>
+              <option>SUV</option>
+              <option>Hatchback</option>
+              <option>EV</option>
+              <option>Truck</option>
+            </select>
+          </div>
+          <button onclick="addVehicle()" class="modal-btn-primary">Add Vehicle</button>
+        </div>
+      </div>
+
+      <!-- Add Card -->
+      <div id="modal-add-card" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Add Payment Method</h3><button class="modal-close" onclick="closeModal('modal-add-card')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div><label class="modal-label">Card Number</label><input id="card-number" type="text" class="modal-input"
+              placeholder="1234 5678 9012 3456" maxlength="19" oninput="formatCard(this)" /></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div><label class="modal-label">Expiry</label><input id="card-expiry" type="text" class="modal-input"
+                placeholder="MM/YY" maxlength="5" /></div>
+            <div><label class="modal-label">CVV</label><input id="card-cvv" type="password" class="modal-input"
+                placeholder="•••" maxlength="3" /></div>
+          </div>
+          <div><label class="modal-label">Name on Card</label><input id="card-name" type="text" class="modal-input"
+              placeholder="Full name" /></div>
+          <button onclick="addCard()" class="modal-btn-primary">Add Card</button>
+        </div>
+      </div>
+
+      <!-- Notifications Settings -->
+      <div id="modal-notifications" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Notification Settings</h3><button class="modal-close"
+            onclick="closeModal('modal-notifications')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div class="toggle-row"><span>Parking Available Alerts</span><label class="toggle-switch"><input
+                type="checkbox" checked onchange="showToast(this.checked?'Enabled':'Disabled')" /><span
+                class="toggle-knob"></span></label></div>
+          <div class="toggle-row"><span>Booking Reminders</span><label class="toggle-switch"><input type="checkbox"
+                checked onchange="showToast(this.checked?'Enabled':'Disabled')" /><span
+                class="toggle-knob"></span></label></div>
+          <div class="toggle-row"><span>Price Drop Alerts</span><label class="toggle-switch"><input type="checkbox"
+                onchange="showToast(this.checked?'Enabled':'Disabled')" /><span class="toggle-knob"></span></label>
+          </div>
+          <div class="toggle-row"><span>User Messages</span><label class="toggle-switch"><input type="checkbox" checked
+                onchange="showToast(this.checked?'Enabled':'Disabled')" /><span class="toggle-knob"></span></label>
+          </div>
+          <div class="toggle-row"><span>Promotional Offers</span><label class="toggle-switch"><input type="checkbox"
+                onchange="showToast(this.checked?'Enabled':'Disabled')" /><span class="toggle-knob"></span></label>
+          </div>
+          <button onclick="closeModal('modal-notifications');showToast('Settings saved!','success')"
+            class="modal-btn-primary" style="margin-top:8px;">Save</button>
+        </div>
+      </div>
+
+      <!-- Data Sharing -->
+      <div id="modal-datasharing" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Data Sharing Settings</h3><button class="modal-close" onclick="closeModal('modal-datasharing')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div class="toggle-row"><span>Share location with city</span><label class="toggle-switch"><input
+                type="checkbox" checked onchange="showToast(this.checked?'Enabled':'Disabled')" /><span
+                class="toggle-knob"></span></label></div>
+          <div class="toggle-row"><span>Anonymous usage analytics</span><label class="toggle-switch"><input
+                type="checkbox" checked onchange="showToast(this.checked?'Enabled':'Disabled')" /><span
+                class="toggle-knob"></span></label></div>
+          <div class="toggle-row"><span>Share parking data</span><label class="toggle-switch"><input type="checkbox"
+                onchange="showToast(this.checked?'Enabled':'Disabled')" /><span class="toggle-knob"></span></label>
+          </div>
+          <button onclick="closeModal('modal-datasharing');showToast('Privacy settings saved!','success')"
+            class="modal-btn-primary" style="margin-top:8px;">Save</button>
+        </div>
+      </div>
+
+      <!-- Preference chooser (generic) -->
+      <div id="modal-pref" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3 id="pref-modal-title">Choose</h3><button class="modal-close" onclick="closeModal('modal-pref')">×</button>
+        </div>
+        <div id="pref-modal-options" style="display:flex;flex-direction:column;gap:8px;"></div>
+      </div>
+
+      <!-- Vehicle Detail -->
+      <div id="modal-vehicle-detail" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3 id="vd-title">Vehicle</h3><button class="modal-close"
+            onclick="closeModal('modal-vehicle-detail')">×</button>
+        </div>
+        <div id="vd-body"></div>
+      </div>
+
+      <!-- History Detail -->
+      <div id="modal-history-detail" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3 id="hd-title">Booking</h3><button class="modal-close"
+            onclick="closeModal('modal-history-detail')">×</button>
+        </div>
+        <div id="hd-body"></div>
+      </div>
+
+      <!-- FAQ -->
+      <div id="modal-faq" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>FAQ</h3><button class="modal-close" onclick="closeModal('modal-faq')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">How do I book a parking slot? <span>▾</span></div>
+            <div class="faq-a">Go to Home, tap any nearby parking lot, and click "Book Now". Choose your duration and
+              vehicle, then confirm.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">Can I cancel a booking? <span>▾</span></div>
+            <div class="faq-a">Yes. Go to Bookings tab, tap the active booking and press Cancel. Cancellations are free
+              up to 15 minutes before start time.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">How does AI prediction work? <span>▾</span></div>
+            <div class="faq-a">Our AI analyses historical parking data, events nearby, and real-time crowd data to
+              predict slot availability for the next 2 hours.</div>
+          </div>
+          <div class="faq-item">
+            <div class="faq-q" onclick="toggleFaq(this)">Is my payment info secure? <span>▾</span></div>
+            <div class="faq-a">Yes. All payment data is encrypted with 256-bit SSL. We never store your full card
+              number.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Support -->
+      <div id="modal-support" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Contact Support</h3><button class="modal-close" onclick="closeModal('modal-support')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div><label class="modal-label">Subject</label><input id="support-subject" type="text" class="modal-input"
+              placeholder="Describe your issue briefly" /></div>
+          <div><label class="modal-label">Message</label><textarea id="support-msg" class="modal-input" rows="4"
+              placeholder="Tell us more..." style="resize:none;height:90px;"></textarea></div>
+          <button onclick="sendSupport()" class="modal-btn-primary">Send Message</button>
+          <div style="text-align:center;font-size:13px;color:#9ca3af;">Or email us at <span
+              style="color:#0d2137;font-weight:600;"><a href="/cdn-cgi/l/email-protection" class="__cf_email__"
+                data-cfemail="4a393f3a3a25383e0a3a2b38212b23642b3a3a">[email&#160;protected]</a></span></div>
+        </div>
+      </div>
+
+      <!-- Terms of Service -->
+      <div id="modal-tos" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Terms of Service</h3><button class="modal-close" onclick="closeModal('modal-tos')">×</button>
+        </div>
+        <div style="font-size:13px;color:#6b7280;line-height:1.7;max-height:300px;overflow-y:auto;">
+          <p style="margin-bottom:10px;font-weight:600;color:#1a1a1a;">Last updated: January 2026</p>
+          <p style="margin-bottom:10px;">By using ParkAI, you agree to these Terms. ParkAI provides real-time parking
+            availability, booking, and navigation services.</p>
+          <p style="margin-bottom:10px;"><strong style="color:#374151;">User Responsibilities:</strong> You agree to
+            provide accurate information, use the service lawfully, and not misuse parking reservations.</p>
+          <p style="margin-bottom:10px;"><strong style="color:#374151;">Payments:</strong> All transactions are final
+            unless cancelled within the allowed window. Pricing may vary by location.</p>
+          <p><strong style="color:#374151;">Liability:</strong> ParkAI is not responsible for parking lot conditions,
+            lost items, or vehicle damage.</p>
+        </div>
+      </div>
+
+      <!-- Privacy Policy -->
+      <div id="modal-privacy" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Privacy Policy</h3><button class="modal-close" onclick="closeModal('modal-privacy')">×</button>
+        </div>
+        <div style="font-size:13px;color:#6b7280;line-height:1.7;max-height:300px;overflow-y:auto;">
+          <p style="margin-bottom:10px;font-weight:600;color:#1a1a1a;">Last updated: January 2026</p>
+          <p style="margin-bottom:10px;"><strong style="color:#374151;">Data We Collect:</strong> Location data (only
+            while app is active), booking history, vehicle information, and payment methods (encrypted).</p>
+          <p style="margin-bottom:10px;"><strong style="color:#374151;">How We Use It:</strong> To show nearby parking,
+            process bookings, improve AI predictions, and send relevant notifications.</p>
+          <p style="margin-bottom:10px;"><strong style="color:#374151;">Your Rights:</strong> You can delete your data
+            anytime from Profile → Privacy & Security → Delete Account.</p>
+          <p><strong style="color:#374151;">We never sell</strong> your personal data to third parties.</p>
+        </div>
+      </div>
+
+      <!-- Lot Detail Modal -->
+      <div id="modal-lot-detail" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3 id="lot-detail-title">Parking</h3><button class="modal-close"
+            onclick="closeModal('modal-lot-detail')">×</button>
+        </div>
+        <div id="lot-detail-body"></div>
+      </div>
+
+      <!-- All Lots Modal -->
+      <div id="modal-all-lots" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>All Nearby Lots</h3><button class="modal-close" onclick="closeModal('modal-all-lots')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px;max-height:360px;overflow-y:auto;">
+          <div class="parking-item ripple" style="border:1.5px solid #f3f4f6;border-radius:14px;padding:12px;"
+            onclick="closeModal('modal-all-lots');openLotDetail('Downtown Parking Plaza','45/120','#10b981','$8.00','0.2 mi','🏢','Available')">
+            <div class="parking-thumb">
+              <div class="parking-thumb-placeholder">🏢</div>
+            </div>
+            <div class="parking-info">
+              <h4>Downtown Parking Plaza</h4>
+              <div class="avail">
+                <div class="dot" style="background:#10b981"></div><span>45/120 · Available</span>
+              </div>
+              <div class="meta"><span>📍 0.2 mi</span><span>💵 $8.00/hr</span></div>
+            </div>
+            <span class="parking-chevron">›</span>
+          </div>
+          <div class="parking-item ripple" style="border:1.5px solid #f3f4f6;border-radius:14px;padding:12px;"
+            onclick="closeModal('modal-all-lots');openLotDetail('City Center Garage','12/80','#f59e0b','$6.00','0.5 mi','🅿️','Limited')">
+            <div class="parking-thumb">
+              <div class="parking-thumb-placeholder">🅿️</div>
+            </div>
+            <div class="parking-info">
+              <h4>City Center Garage</h4>
+              <div class="avail">
+                <div class="dot" style="background:#f59e0b"></div><span>12/80 · Limited</span>
+              </div>
+              <div class="meta"><span>📍 0.5 mi</span><span>💵 $6.00/hr</span></div>
+            </div>
+            <span class="parking-chevron">›</span>
+          </div>
+          <div class="parking-item ripple" style="border:1.5px solid #f3f4f6;border-radius:14px;padding:12px;"
+            onclick="closeModal('modal-all-lots');openLotDetail('Smart Hub Parking','0/60','#ef4444','$10.00','0.8 mi','🏗️','Full')">
+            <div class="parking-thumb">
+              <div class="parking-thumb-placeholder">🏗️</div>
+            </div>
+            <div class="parking-info">
+              <h4>Smart Hub Parking</h4>
+              <div class="avail">
+                <div class="dot" style="background:#ef4444"></div><span>0/60 · Full</span>
+              </div>
+              <div class="meta"><span>📍 0.8 mi</span><span>💵 $10.00/hr</span></div>
+            </div>
+            <span class="parking-chevron">›</span>
+          </div>
+          <div class="parking-item ripple" style="border:1.5px solid #f3f4f6;border-radius:14px;padding:12px;"
+            onclick="closeModal('modal-all-lots');openLotDetail('Nearby Lot A','22/50','#10b981','$7.00','1.1 mi','🏢','Available')">
+            <div class="parking-thumb">
+              <div class="parking-thumb-placeholder">🏢</div>
+            </div>
+            <div class="parking-info">
+              <h4>Nearby Lot A</h4>
+              <div class="avail">
+                <div class="dot" style="background:#10b981"></div><span>22/50 · Available</span>
+              </div>
+              <div class="meta"><span>📍 1.1 mi</span><span>💵 $7.00/hr</span></div>
+            </div>
+            <span class="parking-chevron">›</span>
+          </div>
+          <div class="parking-item ripple" style="border:1.5px solid #f3f4f6;border-radius:14px;padding:12px;"
+            onclick="closeModal('modal-all-lots');openLotDetail('Plaza Parking','8/40','#f59e0b','$5.00','1.4 mi','🅿️','Limited')">
+            <div class="parking-thumb">
+              <div class="parking-thumb-placeholder">🅿️</div>
+            </div>
+            <div class="parking-info">
+              <h4>Plaza Parking</h4>
+              <div class="avail">
+                <div class="dot" style="background:#f59e0b"></div><span>8/40 · Limited</span>
+              </div>
+              <div class="meta"><span>📍 1.4 mi</span><span>💵 $5.00/hr</span></div>
+            </div>
+            <span class="parking-chevron">›</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat List Modal (Messages tab) -->
+      <div id="modal-chat-list" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>💬 Messages</h3><button class="modal-close" onclick="closeModal('modal-chat-list')">×</button>
+        </div>
+        <div id="chat-list-body" style="display:flex;flex-direction:column;gap:8px;max-height:380px;overflow-y:auto;">
+        </div>
+      </div>
+
+      <!-- Currency Modal -->
+      <div id="modal-currency" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Select Currency</h3><button class="modal-close" onclick="closeModal('modal-currency')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;" id="currency-list">
+        </div>
+      </div>
+
+      <!-- Add Trusted User -->
+      <div id="modal-add-trusted" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3>Add Trusted User</h3><button class="modal-close" onclick="closeModal('modal-add-trusted')">×</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div><label class="modal-label">Full Name</label><input id="trust-name" type="text" class="modal-input"
+              placeholder="e.g. Rahul Sharma" /></div>
+          <div><label class="modal-label">Phone / Email</label><input id="trust-contact" type="text" class="modal-input"
+              placeholder="Phone or email" /></div>
+          <div><label class="modal-label">Relationship</label>
+            <select id="trust-rel" class="modal-input">
+              <option>Husband</option>
+              <option>Wife</option>
+              <option>Father</option>
+              <option>Mother</option>
+              <option>Brother</option>
+              <option>Sister</option>
+              <option>Son</option>
+              <option>Daughter</option>
+              <option>Friend</option>
+              <option>Colleague</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div><label class="modal-label">Allow to use vehicle</label>
+            <select id="trust-vehicle" class="modal-input" id="trust-veh">
+              <option>ABC-1234 — Tesla Model 3</option>
+              <option>XYZ-5678 — Honda Civic</option>
+              <option>All Vehicles</option>
+            </select>
+          </div>
+          <button onclick="addTrustedUser()" class="modal-btn-primary">Send Invite</button>
+        </div>
+      </div>
+
+      <!-- Trusted User Detail -->
+      <div id="modal-trusted-detail" class="bottom-modal" style="display:none;">
+        <div class="modal-header">
+          <h3 id="td-title">User</h3><button class="modal-close" onclick="closeModal('modal-trusted-detail')">×</button>
+        </div>
+        <div id="td-body"></div>
+      </div>
+
+      <!-- Chat Modal -->
+      <div id="modal-chat" class="bottom-modal" style="display:none;padding-bottom:16px;">
+        <div class="modal-header">
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div id="chat-avatar"
+              style="width:36px;height:36px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:18px;">
+              👩</div>
+            <h3 id="chat-username">Sarah M.</h3>
+          </div>
+          <button class="modal-close" onclick="closeModal('modal-chat')">×</button>
+        </div>
+        <div id="chat-messages"
+          style="height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:12px;padding:4px 0;">
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input id="chat-msg-input" type="text" class="modal-input" placeholder="Type a message..." style="flex:1;"
+            onkeydown="if(event.key==='Enter')sendChatMsg()" />
+          <button onclick="sendChatMsg()"
+            style="background:#0d2137;border:none;border-radius:12px;padding:11px 16px;color:#fff;font-size:16px;cursor:pointer;">➤</button>
+        </div>
+      </div>
+
+      <!-- Toast container -->
+      <div class="toast-container" id="toast-container"></div>
+
+      <!-- ======== SIGN IN PAGE ======== -->
+      <div id="page-signin" class="page">
+        <div class="status-bar">
+          <span class="time">9:41</span>
+          <div class="icons"><span>🔋</span></div>
+        </div>
+        <div
+          style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:28px;background:#f0f2f5;overflow-y:auto;">
+          <div
+            style="width:76px;height:76px;background:#0d2137;border-radius:22px;display:flex;align-items:center;justify-content:center;margin-bottom:16px;box-shadow:0 8px 24px rgba(13,33,55,0.25);">
+            <span style="font-size:34px;">🅿️</span>
+          </div>
+          <h1 style="font-size:26px;font-weight:700;color:#1a1a1a;margin-bottom:4px;">ParkAI</h1>
+          <p style="font-size:14px;color:#9ca3af;margin-bottom:28px;text-align:center;">Smart parking at your fingertips
+          </p>
+
+          <!-- Google Sign In -->
+          <button onclick="showGooglePicker()"
+            style="width:100%;background:#fff;border:1.5px solid #e5e7eb;border-radius:14px;padding:14px;font-size:15px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+            <svg width="20" height="20" viewBox="0 0 48 48">
+              <path fill="#EA4335"
+                d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+              <path fill="#4285F4"
+                d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+              <path fill="#FBBC05"
+                d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+              <path fill="#34A853"
+                d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+              <path fill="none" d="M0 0h48v48H0z" />
+            </svg>
+            Continue with Google
+          </button>
+
+          <!-- Divider -->
+          <div style="width:100%;display:flex;align-items:center;gap:12px;margin-bottom:16px;">
+            <div style="flex:1;height:1px;background:#e5e7eb;"></div>
+            <span style="font-size:13px;color:#9ca3af;">or</span>
+            <div style="flex:1;height:1px;background:#e5e7eb;"></div>
+          </div>
+
+          <div style="width:100%;display:flex;flex-direction:column;gap:12px;">
+            <div>
+              <label
+                style="font-size:11px;color:#9ca3af;font-weight:600;letter-spacing:0.5px;display:block;margin-bottom:6px;">EMAIL</label>
+              <input id="signin-email" type="email" placeholder="Enter your email"
+                style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:13px 14px;font-size:15px;font-family:Inter,sans-serif;outline:none;background:#fff;" />
+            </div>
+            <div>
+              <label
+                style="font-size:11px;color:#9ca3af;font-weight:600;letter-spacing:0.5px;display:block;margin-bottom:6px;">PASSWORD</label>
+              <input id="signin-pass" type="password" placeholder="Enter your password"
+                style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:13px 14px;font-size:15px;font-family:Inter,sans-serif;outline:none;background:#fff;" />
+            </div>
+            <button onclick="doSignIn()"
+              style="background:#0d2137;color:#fff;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">Sign
+              In</button>
+            <div style="text-align:center;">
+              <span style="font-size:13px;color:#9ca3af;">Don't have an account? </span>
+              <button onclick="doSignUp()"
+                style="background:none;border:none;color:#0d2137;font-size:13px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">Sign
+                Up</button>
+            </div>
+            <div style="text-align:center;">
+              <button onclick="showToast('Password reset email sent! ✉️','success')"
+                style="background:none;border:none;color:#9ca3af;font-size:12px;cursor:pointer;font-family:Inter,sans-serif;">Forgot
+                password?</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- .screen -->
+  </div><!-- .phone -->
+
+  <script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script>
+  <script>
+    let duration = 2;
+    const rate = 5;
+    let selectedVehicle = 0;
+    let map = null;
+    let userMarker = null;
+    let userLat = 28.6139, userLng = 77.2090; // Delhi default (searched/view position)
+    let myLat = 28.6139, myLng = 77.2090;     // Actual GPS position for routing
+
+    let userProfile = {
+      name: '',
+      email: '',
+      phone: '',
+      loggedIn: false,
+    };
+
+    function getNearbySpots(lat, lng) {
+      // Smart fallback — names based on location
+      const c = currencies.find(x => x.code === appCurrency) || currencies[0];
+      const isIndia = lat > 8 && lat < 37 && lng > 68 && lng < 97;
+      const isBangladesh = lat > 20 && lat < 26.6 && lng > 88 && lng < 92.7;
+      const suffix = isIndia || isBangladesh ? ['Complex Parking', 'Public Parking', 'Multi-level Parking', 'Basement Parking'] : ['City Parking', 'Street Parking', 'Public Lot', 'Covered Parking'];
+      return [
+        { name: suffix[0], lat: lat + 0.003, lng: lng + 0.004, spots: '18/40', status: 'available', price: `${c.symbol}${(4 + Math.random() * 6).toFixed(0)}`, color: '#10b981', dist: '0.3', addr: 'Nearby', isFree: false },
+        { name: suffix[1], lat: lat - 0.004, lng: lng + 0.006, spots: '4/30', status: 'limited', price: `${c.symbol}${(3 + Math.random() * 5).toFixed(0)}`, color: '#f59e0b', dist: '0.6', addr: 'Nearby', isFree: false },
+        { name: suffix[2], lat: lat + 0.006, lng: lng - 0.005, spots: '0/50', status: 'full', price: `${c.symbol}${(5 + Math.random() * 7).toFixed(0)}`, color: '#ef4444', dist: '0.9', addr: 'Nearby', isFree: false },
+        { name: suffix[3], lat: lat - 0.002, lng: lng - 0.007, spots: '22/35', status: 'available', price: `${c.symbol}0`, color: '#10b981', dist: '1.1', addr: 'Nearby', isFree: true },
+      ];
+    }
+
+    // ===== REAL-TIME PARKING via Overpass API =====
+    let realParkingData = [];
+
+    async function fetchRealParking(lat, lng) {
+      const r = 1500;
+      const query = `[out:json][timeout:15];(node["amenity"="parking"](around:${r},${lat},${lng});way["amenity"="parking"](around:${r},${lat},${lng});relation["amenity"="parking"](around:${r},${lat},${lng}););out center tags;`;
+      const overpassUrl = `https://overpass-api.de/api/interpreter?data=${encodeURIComponent(query)}`;
+
+      // Try direct first, then CORS proxies (needed for file:// protocol)
+      const attempts = [
+        overpassUrl,
+        `https://corsproxy.io/?${encodeURIComponent(overpassUrl)}`,
+        `https://api.codetabs.com/v1/proxy?quest=${encodeURIComponent(overpassUrl)}`,
+        `https://overpass.kumi.systems/api/interpreter?data=${encodeURIComponent(query)}`,
+      ];
+
+      for (const url of attempts) {
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(12000) });
+          if (!res.ok) continue;
+          const text = await res.text();
+          const data = JSON.parse(text);
+          if (!data.elements || data.elements.length === 0) continue;
+          const c = currencies.find(x => x.code === appCurrency) || currencies[3]; // INR fallback
+          const results = data.elements.map(el => {
+            const elLat = el.lat || el.center?.lat || lat;
+            const elLng = el.lon || el.center?.lon || lng;
+            const dist = calcDist(lat, lng, elLat, elLng);
+            const tags = el.tags || {};
+            const name = tags.name || tags['name:en'] || tags['name:hi'] || tags.operator || `Parking (${dist.toFixed(1)} km)`;
+            const capacity = parseInt(tags.capacity) || null;
+            const isFree = tags.fee === 'no' || tags.access === 'free';
+            const rand = Math.random();
+            const status = rand > 0.55 ? 'available' : rand > 0.28 ? 'limited' : 'full';
+            const color = status === 'available' ? '#10b981' : status === 'limited' ? '#f59e0b' : '#ef4444';
+            const spots = capacity ? `${Math.floor(capacity * (status === 'available' ? 0.45 : status === 'limited' ? 0.12 : 0))}/${capacity}` : '—';
+            const priceEst = isFree ? 'Free' : `${c.symbol}${(20 + Math.random() * 80).toFixed(0)}`;
+            return { name, lat: elLat, lng: elLng, spots, status, price: priceEst, color, dist: dist.toFixed(2), addr: tags['addr:street'] || tags.operator || '', isFree };
+          }).filter(s => parseFloat(s.dist) <= 2.0)
+            .sort((a, b) => parseFloat(a.dist) - parseFloat(b.dist))
+            .slice(0, 10);
+          if (results.length > 0) return results;
+        } catch (e) { continue; }
+      }
+      return null;
+    }
+
+    function calcDist(lat1, lng1, lat2, lng2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLng = (lng2 - lng1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function renderNearbyList(spots) {
+      const c = currencies.find(x => x.code === appCurrency) || currencies[0];
+      const list = document.getElementById('nearby-list');
+      if (!spots || spots.length === 0) {
+        list.innerHTML = `<div style="padding:16px;text-align:center;color:#9ca3af;font-size:13px;">No parking found nearby.<br>Try moving the map or zooming out.</div>`;
+        return;
+      }
+      realParkingData = spots;
+      list.innerHTML = spots.slice(0, 3).map((s, i) => `
+    <div class="parking-item ripple" onclick="openRealLotDetail(${i})">
+      <div class="parking-thumb"><div class="parking-thumb-placeholder">🅿️</div></div>
+      <div class="parking-info">
+        <h4 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;">${s.name}</h4>
+        <div class="avail"><div class="dot" style="background:${s.color}"></div><span>${s.spots !== '—' ? s.spots + ' · ' : ''}${s.status.charAt(0).toUpperCase() + s.status.slice(1)}</span></div>
+        <div class="meta"><span>📍 ${s.dist} km</span><span>${s.isFree ? 'Free' : s.price + '/hr'}</span></div>
+      </div>
+      <span class="parking-chevron">›</span>
+    </div>`).join('');
+
+      // Also update all-lots modal
+      const allBody = document.querySelector('#modal-all-lots > div:last-child');
+      if (allBody) {
+        allBody.innerHTML = spots.map((s, i) => `
+      <div class="parking-item ripple" style="border:1.5px solid #f3f4f6;border-radius:14px;padding:12px;" onclick="closeModal('modal-all-lots');openRealLotDetail(${i})">
+        <div class="parking-thumb"><div class="parking-thumb-placeholder">🅿️</div></div>
+        <div class="parking-info">
+          <h4 style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;">${s.name}</h4>
+          <div class="avail"><div class="dot" style="background:${s.color}"></div><span>${s.status.charAt(0).toUpperCase() + s.status.slice(1)}</span></div>
+          <div class="meta"><span>📍 ${s.dist} km</span><span>${s.isFree ? 'Free' : s.price + '/hr'}</span></div>
+        </div>
+        <span class="parking-chevron">›</span>
+      </div>`).join('');
+      }
+
+      // Update map markers
+      addRealParkingMarkers(spots);
+    }
+
+    function addRealParkingMarkers(spots) {
+      if (!map || typeof L === 'undefined') return;
+      // Remove old parking markers (keep user marker)
+      map.eachLayer(l => {
+        if (l instanceof L.Marker && l !== userMarker) map.removeLayer(l);
+      });
+      const c = currencies.find(x => x.code === appCurrency) || currencies[0];
+      spots.forEach((spot, i) => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div onclick="openRealLotDetail(${i})" style="background:${spot.color};color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.3);border:2px solid #fff;cursor:pointer;">🅿️ ${spot.spots !== '—' ? spot.spots : spot.status}</div>`,
+          iconAnchor: [30, 20],
+        });
+        L.marker([spot.lat, spot.lng], { icon }).addTo(map);
+      });
+    }
+
+    function openRealLotDetail(i) {
+      const s = realParkingData[i];
+      if (!s) return;
+      openLotDetail(s.name, s.spots, s.color, s.price.replace(/[^\d.]/g, ''), s.dist + ' km', '🅿️', s.status.charAt(0).toUpperCase() + s.status.slice(1));
+    }
+
+    async function loadRealParking() {
+      document.getElementById('nearby-list').innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:center;padding:20px;gap:10px;color:#9ca3af;font-size:13px;">
+      <div style="width:16px;height:16px;border:2px solid #e5e7eb;border-top-color:#0d2137;border-radius:50%;animation:spin 0.8s linear infinite;flex-shrink:0;"></div>
+      Fetching real-time parking data...
+    </div>`;
+      const spots = await fetchRealParking(userLat, userLng);
+      if (spots && spots.length > 0) {
+        renderNearbyList(spots);
+      } else {
+        const fallback = getNearbySpots(userLat, userLng);
+        realParkingData = fallback;
+        renderNearbyList(fallback);
+      }
+    }
+
+    function initMap() {
+      if (map) return;
+      map = L.map('leaflet-map', { zoomControl: false, attributionControl: false })
+        .setView([userLat, userLng], 15);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+
+      // User blue dot marker
+      const youIcon = L.divIcon({
+        className: '',
+        html: `<div style="width:18px;height:18px;background:#3b82f6;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 4px rgba(59,130,246,0.3);"></div>`,
+        iconAnchor: [9, 9],
+      });
+      userMarker = L.marker([userLat, userLng], { icon: youIcon }).addTo(map);
+
+      setTimeout(() => map.invalidateSize(), 100);
+
+      // Load real-time parking
+      loadRealParking();
+    }
+
+    function addParkingMarkers(lat, lng) {
+      const spots = getNearbySpots(lat, lng);
+      spots.forEach(spot => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="background:${spot.color};color:#fff;border-radius:20px;padding:5px 10px;font-size:12px;font-weight:700;font-family:Inter,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,0.25);border:2px solid #fff;display:flex;align-items:center;gap:4px;"><span style="font-size:14px;">🅿️</span>${spot.spots}</div>`,
+          iconAnchor: [30, 20],
+        });
+        const marker = L.marker([spot.lat, spot.lng], { icon }).addTo(map);
+        marker.bindPopup(`
+      <div style="font-family:Inter,sans-serif;min-width:180px;">
+        <div style="font-weight:700;font-size:14px;color:#1a1a1a;margin-bottom:4px;">${spot.name}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          <div style="width:8px;height:8px;border-radius:50%;background:${spot.color};"></div>
+          <span style="font-size:12px;color:#374151;">${spot.spots} spots</span>
+        </div>
+        <div style="font-size:12px;color:#6b7280;margin-bottom:8px;">💵 ${spot.price}/hr</div>
+        <button style="background:#0d2137;color:#fff;border:none;border-radius:8px;padding:7px 14px;font-size:12px;font-weight:600;cursor:pointer;width:100%;font-family:Inter,sans-serif;" onclick="switchPage('booking')">Book Now</button>
+      </div>
+    `, { maxWidth: 220 });
+      });
+    }
+
+    let locationCached = false;
+    let watchId = null;
+
+    function locateUser() {
+      if (!navigator.geolocation) { showToast('Geolocation not supported'); return; }
+
+      // যদি already location আছে, শুধু map move করো — আর ask করবে না
+      if (locationCached) {
+        if (map) {
+          map.setView([userLat, userLng], 15);
+          if (userMarker) userMarker.setLatLng([userLat, userLng]);
+        }
+        showToast('📍 Location updated', 'success');
+        return;
+      }
+
+      showToast('📍 Getting location...');
+      navigator.geolocation.getCurrentPosition(
+        pos => {
+          myLat = pos.coords.latitude;
+          myLng = pos.coords.longitude;
+          userLat = myLat;
+          userLng = myLng;
+          locationCached = true;
+          if (!map) {
+            initMap();
+          } else {
+            map.setView([userLat, userLng], 15);
+            if (userMarker) userMarker.setLatLng([userLat, userLng]);
+          }
+          showToast('✅ Location found!', 'success');
+          loadRealParking();
+          if (!watchId) {
+            watchId = navigator.geolocation.watchPosition(
+              p => {
+                myLat = p.coords.latitude;
+                myLng = p.coords.longitude;
+                userLat = myLat;
+                userLng = myLng;
+                if (userMarker) userMarker.setLatLng([myLat, myLng]);
+              },
+              () => { },
+              { enableHighAccuracy: true, maximumAge: 30000 }
+            );
+          }
+        },
+        err => {
+          let msg = '📍 Location denied';
+          if (err.code === 1) msg = '⚠️ Enable location in browser settings';
+          else if (err.code === 2) msg = '⚠️ Location unavailable';
+          else if (err.code === 3) msg = '⚠️ Location timed out';
+          showToast(msg, 'error');
+          if (!map) initMap();
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    // ===== SEARCH =====
+    const offlinePlaces = [
+      // Delhi
+      { name: 'Connaught Place', sub: 'New Delhi, India', lat: 28.6315, lon: 77.2167 },
+      { name: 'India Gate', sub: 'New Delhi, India', lat: 28.6129, lon: 77.2295 },
+      { name: 'Chandni Chowk', sub: 'Old Delhi, India', lat: 28.6562, lon: 77.2310 },
+      { name: 'Lajpat Nagar', sub: 'New Delhi, India', lat: 28.5677, lon: 77.2437 },
+      { name: 'Karol Bagh', sub: 'New Delhi, India', lat: 28.6512, lon: 77.1892 },
+      { name: 'Saket', sub: 'New Delhi, India', lat: 28.5245, lon: 77.2066 },
+      { name: 'Dwarka', sub: 'New Delhi, India', lat: 28.5921, lon: 77.0460 },
+      { name: 'Rohini', sub: 'New Delhi, India', lat: 28.7380, lon: 77.1310 },
+      { name: 'Janakpuri', sub: 'New Delhi, India', lat: 28.6219, lon: 77.0878 },
+      { name: 'Vasant Kunj', sub: 'New Delhi, India', lat: 28.5200, lon: 77.1577 },
+      { name: 'Hauz Khas', sub: 'New Delhi, India', lat: 28.5494, lon: 77.2001 },
+      { name: 'Green Park', sub: 'New Delhi, India', lat: 28.5604, lon: 77.2063 },
+      { name: 'Nehru Place', sub: 'New Delhi, India', lat: 28.5491, lon: 77.2519 },
+      { name: 'New Delhi Railway Station', sub: 'New Delhi, India', lat: 28.6420, lon: 77.2194 },
+      { name: 'Indira Gandhi Airport', sub: 'New Delhi, India', lat: 28.5562, lon: 77.1000 },
+      // NCR
+      { name: 'Gurugram', sub: 'Haryana, India', lat: 28.4595, lon: 77.0266 },
+      { name: 'Noida Sector 18', sub: 'Uttar Pradesh, India', lat: 28.5672, lon: 77.3210 },
+      { name: 'Noida Sector 62', sub: 'Uttar Pradesh, India', lat: 28.6271, lon: 77.3649 },
+      { name: 'Faridabad', sub: 'Haryana, India', lat: 28.4089, lon: 77.3178 },
+      { name: 'Ghaziabad', sub: 'Uttar Pradesh, India', lat: 28.6692, lon: 77.4538 },
+      // Mumbai
+      { name: 'Bandra', sub: 'Mumbai, India', lat: 19.0596, lon: 72.8295 },
+      { name: 'Andheri', sub: 'Mumbai, India', lat: 19.1136, lon: 72.8697 },
+      { name: 'Juhu', sub: 'Mumbai, India', lat: 19.1075, lon: 72.8263 },
+      { name: 'Dadar', sub: 'Mumbai, India', lat: 19.0178, lon: 72.8478 },
+      { name: 'Colaba', sub: 'Mumbai, India', lat: 18.9067, lon: 72.8147 },
+      { name: 'Powai', sub: 'Mumbai, India', lat: 19.1197, lon: 72.9051 },
+      { name: 'Thane', sub: 'Maharashtra, India', lat: 19.2183, lon: 72.9781 },
+      // Bangalore
+      { name: 'Koramangala', sub: 'Bangalore, India', lat: 12.9352, lon: 77.6245 },
+      { name: 'Indiranagar', sub: 'Bangalore, India', lat: 12.9784, lon: 77.6408 },
+      { name: 'Whitefield', sub: 'Bangalore, India', lat: 12.9698, lon: 77.7500 },
+      { name: 'MG Road', sub: 'Bangalore, India', lat: 12.9757, lon: 77.6070 },
+      { name: 'Jayanagar', sub: 'Bangalore, India', lat: 12.9308, lon: 77.5838 },
+      // Dhaka
+      { name: 'Gulshan', sub: 'Dhaka, Bangladesh', lat: 23.7925, lon: 90.4078 },
+      { name: 'Banani', sub: 'Dhaka, Bangladesh', lat: 23.7937, lon: 90.4010 },
+      { name: 'Dhanmondi', sub: 'Dhaka, Bangladesh', lat: 23.7461, lon: 90.3742 },
+      { name: 'Uttara', sub: 'Dhaka, Bangladesh', lat: 23.8759, lon: 90.3795 },
+      { name: 'Motijheel', sub: 'Dhaka, Bangladesh', lat: 23.7275, lon: 90.4085 },
+      { name: 'Mirpur', sub: 'Dhaka, Bangladesh', lat: 23.8041, lon: 90.3668 },
+      { name: 'Bashundhara', sub: 'Dhaka, Bangladesh', lat: 23.8142, lon: 90.4236 },
+      // Kolkata
+      { name: 'Park Street', sub: 'Kolkata, India', lat: 22.5522, lon: 88.3516 },
+      { name: 'Salt Lake', sub: 'Kolkata, India', lat: 22.5797, lon: 88.4136 },
+      { name: 'Howrah', sub: 'Kolkata, India', lat: 22.5958, lon: 88.2636 },
+      // Chennai
+      { name: 'T Nagar', sub: 'Chennai, India', lat: 13.0418, lon: 80.2341 },
+      { name: 'Anna Nagar', sub: 'Chennai, India', lat: 13.0850, lon: 80.2101 },
+      // Hyderabad
+      { name: 'Hitech City', sub: 'Hyderabad, India', lat: 17.4435, lon: 78.3772 },
+      { name: 'Banjara Hills', sub: 'Hyderabad, India', lat: 17.4126, lon: 78.4483 },
+    ];
+
+    function searchDestination(val) {
+      const suggestBox = document.getElementById('search-suggestions');
+      if (!val.trim()) { suggestBox.style.display = 'none'; return; }
+      clearTimeout(window._searchTimer);
+
+      // Instantly show offline matches
+      const q = val.toLowerCase();
+      const matches = offlinePlaces.filter(p =>
+        p.name.toLowerCase().includes(q) || p.sub.toLowerCase().includes(q)
+      ).slice(0, 6);
+
+      if (matches.length > 0) {
+        renderSuggestions(matches, suggestBox);
+      }
+
+      // Also try live API in background
+      window._searchTimer = setTimeout(async () => {
+        const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}&limit=6&accept-language=en`;
+        const attempts = [
+          nominatimUrl,
+          `https://corsproxy.io/?${encodeURIComponent(nominatimUrl)}`,
+        ];
+        for (const url of attempts) {
+          try {
+            const r = await fetch(url);
+            const data = await r.json();
+            // corsproxy wraps in {contents:...}? check both
+            const items = Array.isArray(data) ? data : (data.contents ? JSON.parse(data.contents) : null);
+            if (!items || items.length === 0) continue;
+            const results = items.map(d => ({
+              name: d.display_name.split(',')[0],
+              sub: d.display_name.split(',').slice(1, 3).join(',').trim(),
+              lat: parseFloat(d.lat),
+              lon: parseFloat(d.lon),
+            }));
+            renderSuggestions(results, suggestBox);
+            break;
+          } catch (e) { continue; }
+        }
+      }, 400);
+    }
+
+    function renderSuggestions(places, suggestBox) {
+      suggestBox.innerHTML = places.map(p => {
+        const safeName = (p.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        return `<div onclick="selectSuggestion(${p.lat},${p.lon},'${safeName}')"
+      style="padding:11px 16px;border-bottom:1px solid #f3f4f6;cursor:pointer;display:flex;align-items:center;gap:10px;background:#fff;"
+      onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
+      <span style="font-size:15px;flex-shrink:0;color:#0d2137;">📍</span>
+      <div style="min-width:0;">
+        <div style="font-size:14px;font-weight:600;color:#1a1a1a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+        <div style="font-size:12px;color:#9ca3af;">${p.sub}</div>
+      </div>
+    </div>`;
+      }).join('');
+      suggestBox.style.display = 'block';
+    }
+
+    let routingControl = null;
+
+    function selectSuggestion(lat, lon, name) {
+      document.getElementById('search-input').value = name;
+      document.getElementById('search-suggestions').style.display = 'none';
+      // userLat/userLng = destination (for parking search)
+      userLat = lat;
+      userLng = lon;
+      // Draw route from real GPS position to destination
+      drawRoute(myLat, myLng, lat, lon, name);
+      // Load real parking at destination
+      loadRealParking();
+    }
+
+    function drawRoute(fromLat, fromLng, toLat, toLng, toName) {
+      // পুরনো route সরাও
+      if (routingControl) {
+        try { map.removeControl(routingControl); } catch (e) { }
+        routingControl = null;
+      }
+
+      map.setView([(fromLat + toLat) / 2, (fromLng + toLng) / 2], 13);
+
+      if (typeof L.Routing === 'undefined') {
+        // Fallback: dashed line
+        L.polyline([[fromLat, fromLng], [toLat, toLng]], {
+          color: '#0d2137', weight: 4, opacity: 0.7, dashArray: '8 6'
+        }).addTo(map);
+        showToast('📍 ' + toName, 'success');
+        return;
+      }
+
+      showToast('🗺️ Getting directions...');
+      try {
+        routingControl = L.Routing.control({
+          waypoints: [L.latLng(fromLat, fromLng), L.latLng(toLat, toLng)],
+          routeWhileDragging: false,
+          show: false,
+          addWaypoints: false,
+          fitSelectedRoutes: true,
+          lineOptions: {
+            styles: [{ color: '#0d2137', weight: 5, opacity: 0.85 }],
+            extendToWaypoints: true,
+            missingRouteTolerance: 0,
+          },
+          createMarker: (i, wp) => {
+            if (i === 0) return null; // আমার blue dot আছে
+            return L.marker(wp.latLng, {
+              icon: L.divIcon({
+                className: '',
+                html: `<div style="background:#ef4444;color:#fff;border-radius:50%;width:28px;height:28px;display:flex;align-items:center;justify-content:center;font-size:14px;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.3);">🏁</div>`,
+                iconAnchor: [14, 14],
+              })
+            });
+          },
+        }).addTo(map);
+
+        routingControl.on('routesfound', e => {
+          const r = e.routes[0].summary;
+          const dist = r.totalDistance > 1000
+            ? (r.totalDistance / 1000).toFixed(1) + ' km'
+            : Math.round(r.totalDistance) + ' m';
+          const mins = Math.round(r.totalTime / 60);
+          showToast(`📍 ${toName} · ${dist} · ~${mins} min`, 'success');
+        });
+        routingControl.on('routingerror', () => {
+          showToast('📍 ' + toName, 'success');
+        });
+      } catch (e) {
+        showToast('📍 ' + toName, 'success');
+      }
+    }
+
+    function doSearch(val) {
+      if (!val.trim()) return;
+      document.getElementById('search-suggestions').style.display = 'none';
+      const q = val.toLowerCase();
+      const match = offlinePlaces.find(p => p.name.toLowerCase().includes(q));
+      if (match) {
+        userLat = match.lat;
+        userLng = match.lon;
+        drawRoute(myLat, myLng, match.lat, match.lon, match.name);
+        loadRealParking();
+        return;
+      }
+      showToast('🔍 Searching...', '');
+      fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(val)}&limit=1&accept-language=en`)
+        .then(r => r.json())
+        .then(data => {
+          if (data && data.length > 0) {
+            userLat = parseFloat(data[0].lat);
+            userLng = parseFloat(data[0].lon);
+            drawRoute(myLat, myLng, userLat, userLng, data[0].display_name.split(',')[0]);
+            loadRealParking();
+          } else showToast('Location not found', 'error');
+        })
+        .catch(() => showToast('Location not found', 'error'));
+    }
+
+    // Close suggestions when clicking outside
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#home-header')) {
+        const s = document.getElementById('search-suggestions');
+        if (s) s.style.display = 'none';
+      }
+    });
+
+    function switchPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      document.getElementById('page-' + name).classList.add('active');
+      if (name === 'home') {
+        if (!map) initMap();
+        else setTimeout(() => map.invalidateSize(), 100);
+      }
+    }
+
+    function changeDuration(d) {
+      duration = Math.max(1, Math.min(24, duration + d));
+      document.getElementById('duration-text').textContent = duration + ' Hour' + (duration > 1 ? 's' : '');
+      const c = currencies.find(x => x.code === appCurrency) || currencies[0];
+      const sym = c.symbol;
+      const base = rate * duration;
+      const tax = base * 0.08;
+      document.getElementById('cost-label').textContent = `Base Rate (${sym}${rate}/hr × ${duration} hr${duration > 1 ? 's' : ''})`;
+      document.getElementById('cost-base').textContent = sym + base.toFixed(2);
+      document.getElementById('cost-tax').textContent = sym + tax.toFixed(2);
+      document.getElementById('cost-total').textContent = sym + (base + tax).toFixed(2);
+    }
+
+    function selectVehicle(i) {
+      selectedVehicle = i;
+      [0, 1].forEach(j => {
+        const el = document.getElementById('vehicle-' + j);
+        const ch = document.getElementById('check-' + j);
+        if (el) el.style.borderColor = j === i ? '#0d2137' : '#e5e7eb';
+        if (ch) { ch.style.background = j === i ? '#0d2137' : '#e5e7eb'; ch.style.color = j === i ? '#fff' : '#9ca3af'; }
+      });
+    }
+
+    function confirmBooking() {
+      const c = currencies.find(x => x.code === appCurrency) || currencies[0];
+      const sym = c.symbol;
+      const vName = selectedVehicle === 0 ? 'Toyota Camry' : 'Tesla Model 3';
+      showToast(`Booking confirmed! ${vName} · ${duration}hr · ${sym}${(rate * duration * 1.08).toFixed(2)}`, 'success');
+      setTimeout(() => switchPage('alerts'), 1500);
+    }
+
+    function markAllRead() {
+      document.querySelectorAll('.unread-dot').forEach(d => d.style.opacity = '0');
+      document.querySelector('.badge-count').style.opacity = '0';
+      showToast('All notifications marked as read', 'success');
+    }
+
+    function switchAlertsTab(el, tab) {
+      document.querySelectorAll('.alerts-tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+      showToast('Showing ' + tab + ' notifications');
+    }
+
+    function filterAlerts(val) {
+      document.querySelectorAll('.alert-card').forEach(c => {
+        c.style.display = c.textContent.toLowerCase().includes(val.toLowerCase()) ? 'flex' : 'none';
+      });
+    }
+
+    function confirmDelete() {
+      if (confirm('Are you sure you want to delete your account? This cannot be undone.')) {
+        showToast('Account deletion requested', 'error');
+      }
+    }
+
+    function showToast(msg, type = '') {
+      const container = document.getElementById('toast-container');
+      const t = document.createElement('div');
+      t.className = 'toast' + (type ? ' ' + type : '');
+      t.textContent = msg;
+      container.appendChild(t);
+      requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('show')));
+      setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 2500);
+    }
+
+    function updateTime() {
+      const now = new Date();
+      const h = now.getHours() % 12 || 12;
+      const m = String(now.getMinutes()).padStart(2, '0');
+      document.querySelectorAll('.status-bar .time').forEach(el => el.textContent = h + ':' + m);
+    }
+    updateTime();
+    setInterval(updateTime, 30000);
+
+    // ===== LOCALSTORAGE — সব data save =====
+    const LS_KEY = 'parkai_data';
+    function saveData() {
+      const data = {
+        userProfile,
+        vehicles,
+        trustedUsers,
+        chatThreads,
+        prefs: {
+          unit: document.getElementById('pref-unit')?.innerText.trim(),
+          currency: appCurrency,
+          mapstyle: document.getElementById('pref-mapstyle')?.innerText.trim(),
+          lang: document.getElementById('pref-lang')?.innerText.trim(),
+        }
+      };
+      try { localStorage.setItem(LS_KEY, JSON.stringify(data)); } catch (e) { }
+    }
+    function loadData() {
+      try {
+        const raw = localStorage.getItem(LS_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (data.userProfile) {
+          Object.assign(userProfile, data.userProfile);
+          updateProfileDisplay(userProfile.name, userProfile.email);
+        }
+        if (data.vehicles && data.vehicles.length) {
+          vehicles.length = 0;
+          data.vehicles.forEach(v => vehicles.push(v));
+        }
+        if (data.trustedUsers) {
+          trustedUsers.length = 0;
+          data.trustedUsers.forEach(u => trustedUsers.push(u));
+        }
+        if (data.chatThreads) Object.assign(chatThreads, data.chatThreads);
+        if (data.prefs) {
+          if (data.prefs.currency) {
+            appCurrency = data.prefs.currency;
+            setCurrencyDisplay(data.prefs.currency);
+          }
+        }
+      } catch (e) { }
+    }
+
+    // ===== CURRENCY =====
+    const currencies = [
+      { code: 'USD', symbol: '$', name: 'US Dollar' },
+      { code: 'EUR', symbol: '€', name: 'Euro' },
+      { code: 'GBP', symbol: '£', name: 'British Pound' },
+      { code: 'INR', symbol: '₹', name: 'Indian Rupee' },
+      { code: 'BDT', symbol: '৳', name: 'Bangladeshi Taka' },
+      { code: 'JPY', symbol: '¥', name: 'Japanese Yen' },
+      { code: 'CNY', symbol: '¥', name: 'Chinese Yuan' },
+      { code: 'AED', symbol: 'د.إ', name: 'UAE Dirham' },
+      { code: 'SAR', symbol: '﷼', name: 'Saudi Riyal' },
+      { code: 'CAD', symbol: 'C$', name: 'Canadian Dollar' },
+      { code: 'AUD', symbol: 'A$', name: 'Australian Dollar' },
+      { code: 'SGD', symbol: 'S$', name: 'Singapore Dollar' },
+      { code: 'MYR', symbol: 'RM', name: 'Malaysian Ringgit' },
+      { code: 'PKR', symbol: '₨', name: 'Pakistani Rupee' },
+      { code: 'NPR', symbol: 'रू', name: 'Nepali Rupee' },
+      { code: 'LKR', symbol: 'Rs', name: 'Sri Lankan Rupee' },
+      { code: 'THB', symbol: '฿', name: 'Thai Baht' },
+      { code: 'KRW', symbol: '₩', name: 'South Korean Won' },
+      { code: 'TRY', symbol: '₺', name: 'Turkish Lira' },
+      { code: 'CHF', symbol: 'Fr', name: 'Swiss Franc' },
+    ];
+    let appCurrency = 'INR';
+
+    function openCurrencyModal() {
+      const list = document.getElementById('currency-list');
+      list.innerHTML = currencies.map(c => `
+    <div onclick="selectCurrency('${c.code}')" style="display:flex;justify-content:space-between;align-items:center;padding:13px 12px;border-radius:12px;cursor:pointer;background:${c.code === appCurrency ? '#f0f4ff' : '#fff'};border:1.5px solid ${c.code === appCurrency ? '#0d2137' : '#f3f4f6'};margin-bottom:2px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span style="font-size:18px;font-weight:700;color:#0d2137;min-width:28px;">${c.symbol}</span>
+        <div><div style="font-size:14px;font-weight:600;color:#1a1a1a;">${c.code}</div><div style="font-size:12px;color:#9ca3af;">${c.name}</div></div>
+      </div>
+      ${c.code === appCurrency ? '<span style="color:#0d2137;font-size:18px;">✓</span>' : ''}
+    </div>`).join('');
+      openModal('modal-currency');
+    }
+    function selectCurrency(code) {
+      appCurrency = code;
+      setCurrencyDisplay(code);
+      closeModal('modal-currency');
+      showToast(`Currency: ${code}`, 'success');
+      saveData();
+      // Refresh nearby list with new currency
+      if (realParkingData && realParkingData.length > 0) renderNearbyList(realParkingData);
+      // Refresh booking cost display
+      changeDuration(0);
+    }
+    function setCurrencyDisplay(code) {
+      appCurrency = code;
+      const c = currencies.find(x => x.code === code) || currencies[0];
+      const el = document.getElementById('pref-currency');
+      if (el) el.innerHTML = `${code} (${c.symbol}) <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#9ca3af;fill:none;stroke-width:2.5;display:inline;"><polyline points="9 18 15 12 9 6"/></svg>`;
+    }
+
+    // ===== TRUSTED USERS =====
+    const trustedUsers = [
+      { name: 'Rahul Sharma', contact: '+91 98001 11111', rel: 'Husband', vehicle: 'ABC-1234', status: 'Active', emoji: '👨' },
+      { name: 'Priya Johnson', contact: '+91 98001 22222', rel: 'Sister', vehicle: 'XYZ-5678', status: 'Pending', emoji: '👩' },
+    ];
+    function addTrustedUser() {
+      const name = document.getElementById('trust-name').value.trim();
+      const contact = document.getElementById('trust-contact').value.trim();
+      const rel = document.getElementById('trust-rel').value;
+      const vehicle = document.getElementById('trust-vehicle').value.split(' — ')[0];
+      if (!name || !contact) { showToast('Name and contact required', 'error'); return; }
+      trustedUsers.push({ name, contact, rel, vehicle, status: 'Pending', emoji: '👤' });
+      renderTrustedList();
+      closeModal('modal-add-trusted');
+      showToast(`Invite sent to ${name}!`, 'success');
+      document.getElementById('trust-name').value = '';
+      document.getElementById('trust-contact').value = '';
+      saveData();
+    }
+    function renderTrustedList() {
+      const list = document.getElementById('trusted-list');
+      if (!list) return;
+      list.innerHTML = trustedUsers.map((u, i) => `
+    <div class="vehicle-list-item ripple" onclick="openTrustedDetail(${i})">
+      <div style="width:42px;height:42px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">${u.emoji}</div>
+      <div class="veh-info">
+        <div class="plate" style="font-size:14px;">${u.name}</div>
+        <div class="model">${u.rel} · ${u.vehicle}</div>
+      </div>
+      <span style="background:${u.status === 'Active' ? '#dcfce7' : '#fef9c3'};color:${u.status === 'Active' ? '#166534' : '#854d0e'};font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;">${u.status}</span>
+    </div>`).join('');
+    }
+    function openTrustedDetail(i) {
+      const u = trustedUsers[i];
+      document.getElementById('td-title').textContent = u.name;
+      document.getElementById('td-body').innerHTML = `
+    <div style="text-align:center;font-size:52px;margin-bottom:12px;">${u.emoji}</div>
+    <div style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Name</span><span style="font-weight:600;font-size:14px;">${u.name}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Contact</span><span style="font-weight:600;font-size:14px;">${u.contact}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Relationship</span><span style="font-weight:600;font-size:14px;">${u.rel}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Vehicle Access</span><span style="font-weight:600;font-size:14px;">${u.vehicle}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:11px 0;"><span style="color:#9ca3af;font-size:13px;">Status</span><span style="font-weight:600;font-size:14px;color:${u.status === 'Active' ? '#166534' : '#854d0e'}">${u.status}</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button onclick="openChat('${u.name}','Hello!');closeModal('modal-trusted-detail')" style="padding:11px;background:#0d2137;color:#fff;border:none;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">💬 Message</button>
+      <button onclick="removeTrusted(${i})" style="padding:11px;background:#fff;color:#ef4444;border:1.5px solid #fee2e2;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">Remove</button>
+    </div>`;
+      openModal('modal-trusted-detail');
+    }
+    function removeTrusted(i) {
+      if (!confirm('Remove this trusted user?')) return;
+      trustedUsers.splice(i, 1);
+      renderTrustedList();
+      closeModal('modal-trusted-detail');
+      showToast('Removed', 'error');
+      saveData();
+    }
+
+    // ===== CHAT =====
+    const chatThreads = {
+      'Sarah M.': [
+        { from: 'them', text: "Hi! I'm leaving in 10 minutes.", time: '5m' },
+        { from: 'them', text: 'My spot B-23 will be free!', time: '5m' },
+      ],
+      'Amit K.': [
+        { from: 'them', text: 'Is spot A3 still available?', time: '1h' },
+      ],
+    };
+    let currentChatUser = '';
+
+    function openChat(username, lastMsg) {
+      currentChatUser = username;
+      if (!chatThreads[username]) chatThreads[username] = [];
+      document.getElementById('chat-username').textContent = username;
+      renderChatMessages();
+      openModal('modal-chat');
+      setTimeout(() => {
+        const msgs = document.getElementById('chat-messages');
+        if (msgs) msgs.scrollTop = msgs.scrollHeight;
+      }, 100);
+    }
+    function renderChatMessages() {
+      const msgs = document.getElementById('chat-messages');
+      if (!msgs) return;
+      const thread = chatThreads[currentChatUser] || [];
+      msgs.innerHTML = thread.map(m => `
+    <div style="display:flex;justify-content:${m.from === 'me' ? 'flex-end' : 'flex-start'};">
+      <div style="max-width:75%;padding:10px 14px;border-radius:${m.from === 'me' ? '18px 18px 4px 18px' : '18px 18px 18px 4px'};background:${m.from === 'me' ? '#0d2137' : '#f3f4f6'};color:${m.from === 'me' ? '#fff' : '#1a1a1a'};font-size:14px;line-height:1.4;">
+        ${m.text}
+        <div style="font-size:10px;color:${m.from === 'me' ? 'rgba(255,255,255,0.6)' : '#9ca3af'};margin-top:4px;text-align:right;">${m.time}</div>
+      </div>
+    </div>`).join('');
+      msgs.scrollTop = msgs.scrollHeight;
+    }
+    function sendChatMsg() {
+      const input = document.getElementById('chat-msg-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const now = new Date();
+      const time = now.getHours() % 12 || 12 + ':' + String(now.getMinutes()).padStart(2, '0');
+      if (!chatThreads[currentChatUser]) chatThreads[currentChatUser] = [];
+      chatThreads[currentChatUser].push({ from: 'me', text, time });
+      input.value = '';
+      renderChatMessages();
+      saveData();
+      // Auto reply after 1.5s
+      setTimeout(() => {
+        const replies = ['Got it! 👍', 'Sure, no problem!', 'Thanks for letting me know.', 'On my way!', 'Perfect, see you soon!'];
+        chatThreads[currentChatUser].push({ from: 'them', text: replies[Math.floor(Math.random() * replies.length)], time });
+        renderChatMessages();
+        saveData();
+      }, 1500);
+    }
+    function openModal(id) {
+      const overlay = document.getElementById('modal-overlay');
+      if (overlay) overlay.style.display = 'block';
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = 'block';
+      // Render chat list dynamically
+      if (id === 'modal-chat-list') {
+        const body = document.getElementById('chat-list-body');
+        if (!body) return;
+        const threads = Object.entries(chatThreads);
+        if (threads.length === 0) {
+          body.innerHTML = `<div style="text-align:center;padding:24px;color:#9ca3af;font-size:14px;">No messages yet</div>`;
+        } else {
+          body.innerHTML = threads.map(([user, msgs]) => {
+            const last = msgs[msgs.length - 1];
+            return `<div class="vehicle-list-item ripple" onclick="closeModal('modal-chat-list');openChat('${user}','')">
+          <div style="width:44px;height:44px;background:linear-gradient(135deg,#e0e7ff,#c7d2fe);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;">👤</div>
+          <div class="veh-info">
+            <div class="plate" style="font-size:14px;">${user}</div>
+            <div class="model" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;">${last?.text || ''}</div>
+          </div>
+          <span style="font-size:11px;color:#9ca3af;">${last?.time || ''}</span>
+        </div>`;
+          }).join('');
+        }
+      }
+    }
+
+    function switchPage(name) {
+      document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+      const pg = document.getElementById('page-' + name);
+      if (pg) pg.classList.add('active');
+      // Nav highlight
+      ['home', 'booking', 'alerts', 'profile', 'messages'].forEach(n => {
+        const el = document.getElementById('nav-' + n);
+        if (el) el.classList.toggle('active', n === name);
+      });
+      if (name === 'home') {
+        if (!map) initMap();
+        else setTimeout(() => map.invalidateSize(), 100);
+      }
+      if (name === 'booking') {
+        // Refresh cost display with current currency
+        changeDuration(0);
+      }
+    }
+    function closeModal(id) {
+      document.getElementById(id).style.display = 'none';
+      document.getElementById('modal-overlay').style.display = 'none';
+    }
+    function closeAllModals() {
+      document.querySelectorAll('.bottom-modal').forEach(m => m.style.display = 'none');
+      const ov = document.getElementById('modal-overlay');
+      if (ov) ov.style.display = 'none';
+    }
+
+    // ===== CHANGE PHOTO =====
+    function changePhoto(input) {
+      const file = input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const src = e.target.result;
+        // Modal preview
+        const mp = document.getElementById('modal-avatar-preview');
+        if (mp) mp.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+        // Profile page avatar
+        const pa = document.getElementById('profile-avatar-display');
+        if (pa) pa.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;"/>`;
+        // Home screen icon
+        const hb = document.getElementById('home-profile-btn');
+        if (hb) hb.innerHTML = `<img src="${src}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`;
+        showToast('Photo updated!', 'success');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    // ===== PROFILE EDITOR =====
+    function openEditProfile() {
+      document.getElementById('edit-name').value = userProfile.name;
+      document.getElementById('edit-email').value = userProfile.email;
+      document.getElementById('edit-phone').value = userProfile.phone;
+      const initials = userProfile.name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      const mp = document.getElementById('modal-avatar-preview');
+      if (mp && !mp.querySelector('img')) mp.textContent = initials;
+      openModal('modal-edit');
+    }
+
+    function updateProfileDisplay(name, email) {
+      const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      // Profile page avatar initials
+      const el = document.getElementById('profile-avatar-initials');
+      if (el && !el.querySelector('img')) el.textContent = initials;
+      // Profile page name & email
+      const dn = document.getElementById('profile-display-name');
+      if (dn) dn.textContent = name;
+      const de = document.getElementById('profile-display-email');
+      if (de) de.textContent = email;
+      // Home screen profile button
+      const hb = document.getElementById('home-profile-btn');
+      if (hb && !hb.querySelector('img')) hb.textContent = initials;
+    }
+
+    // ===== VEHICLES =====
+    const vehicles = [
+      { plate: 'ABC-1234', model: '2023 Tesla Model 3', color: 'Pearl White', type: 'EV', icon: '🚗' },
+      { plate: 'XYZ-5678', model: '2021 Honda Civic', color: 'Sonic Gray', type: 'Sedan', icon: '🚙' },
+    ];
+    function openVehicleDetail(i) {
+      const v = vehicles[i];
+      document.getElementById('vd-title').textContent = v.plate;
+      document.getElementById('vd-body').innerHTML = `
+    <div style="text-align:center;margin-bottom:16px;font-size:52px;">${v.icon}</div>
+    <div style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Plate</span><span style="font-weight:600;font-size:14px;">${v.plate}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Model</span><span style="font-weight:600;font-size:14px;">${v.model}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Color</span><span style="font-weight:600;font-size:14px;">${v.color}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;"><span style="color:#9ca3af;font-size:13px;">Type</span><span style="font-weight:600;font-size:14px;">${v.type}</span></div>
+    </div>
+    <button onclick="removeVehicle(${i})" style="width:100%;padding:12px;background:#fff;border:1.5px solid #fee2e2;border-radius:12px;color:#ef4444;font-size:14px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">Remove Vehicle</button>`;
+      openModal('modal-vehicle-detail');
+    }
+    function addVehicle() {
+      const plate = document.getElementById('veh-plate').value.trim();
+      const model = document.getElementById('veh-model').value.trim();
+      const color = document.getElementById('veh-color').value.trim();
+      const type = document.getElementById('veh-type').value;
+      if (!plate || !model) { showToast('Plate and model required', 'error'); return; }
+      const idx = vehicles.length;
+      vehicles.push({ plate, model, color, type, icon: '🚗' });
+      const list = document.getElementById('vehicle-list');
+      const div = document.createElement('div');
+      div.className = 'vehicle-list-item ripple';
+      div.onclick = () => openVehicleDetail(idx);
+      div.innerHTML = `<div class="veh-thumb"><div style="width:100%;height:100%;background:linear-gradient(135deg,#e5e7eb,#d1d5db);display:flex;align-items:center;justify-content:center;font-size:22px;">🚗</div></div><div class="veh-info"><div class="plate">${plate}</div><div class="model">${model}</div><div class="color">${color}</div></div><span style="color:#9ca3af;font-size:18px;">›</span>`;
+      list.appendChild(div);
+      closeModal('modal-add-vehicle');
+      showToast(`${plate} added!`, 'success');
+      ['veh-plate', 'veh-model', 'veh-color'].forEach(id => document.getElementById(id).value = '');
+    }
+    function removeVehicle(i) {
+      if (!confirm('Remove this vehicle?')) return;
+      vehicles.splice(i, 1);
+      closeModal('modal-vehicle-detail');
+      showToast('Vehicle removed', 'error');
+      const list = document.getElementById('vehicle-list');
+      list.innerHTML = vehicles.map((v, idx) => `<div class="vehicle-list-item ripple" onclick="openVehicleDetail(${idx})"><div class="veh-thumb"><div style="width:100%;height:100%;background:linear-gradient(135deg,#e5e7eb,#d1d5db);display:flex;align-items:center;justify-content:center;font-size:22px;">${v.icon}</div></div><div class="veh-info"><div class="plate">${v.plate}</div><div class="model">${v.model}</div><div class="color">${v.color}</div></div><span style="color:#9ca3af;font-size:18px;">›</span></div>`).join('');
+    }
+
+    // ===== PAYMENT =====
+    let defaultCard = 'visa';
+    function setDefaultCard(card) {
+      defaultCard = card;
+      ['visa', 'mc'].forEach(c => {
+        const el = document.getElementById('card-' + c);
+        if (el) el.classList.toggle('selected', c === card);
+      });
+      const bv = document.getElementById('badge-visa');
+      if (bv) bv.style.display = card === 'visa' ? '' : 'none';
+      showToast(card === 'visa' ? 'Visa set as default' : 'Mastercard set as default', 'success');
+    }
+    function deleteCard(card) {
+      if (!confirm('Remove this card?')) return;
+      const el = document.getElementById('card-' + card);
+      if (el) el.style.display = 'none';
+      showToast('Card removed', 'error');
+    }
+    function formatCard(input) {
+      let v = input.value.replace(/\D/g, '').slice(0, 16);
+      input.value = v.replace(/(.{4})/g, '$1 ').trim();
+    }
+    function addCard() {
+      const num = document.getElementById('card-number').value.trim();
+      const exp = document.getElementById('card-expiry').value.trim();
+      const cvv = document.getElementById('card-cvv').value.trim();
+      const name = document.getElementById('card-name').value.trim();
+      if (!num || !exp || !cvv || !name) { showToast('Please fill all fields', 'error'); return; }
+      closeModal('modal-add-card');
+      showToast('Card added successfully!', 'success');
+    }
+
+    // ===== PREFERENCES =====
+    function openPrefModal(key, title, options, current) {
+      document.getElementById('pref-modal-title').textContent = title;
+      document.getElementById('pref-modal-options').innerHTML = options.map(opt => `
+    <div onclick="selectPref('${key}','${opt}')" style="display:flex;justify-content:space-between;align-items:center;padding:14px;border-radius:12px;cursor:pointer;background:${opt === current ? '#f0f4ff' : '#fff'};border:1.5px solid ${opt === current ? '#0d2137' : '#f3f4f6'};margin-bottom:6px;">
+      <span style="font-size:15px;color:#1a1a1a;">${opt}</span>
+      ${opt === current ? '<span style="color:#0d2137;font-size:18px;">✓</span>' : ''}
+    </div>`).join('');
+      openModal('modal-pref');
+    }
+    function selectPref(key, val) {
+      const el = document.getElementById('pref-' + key);
+      if (el) el.innerHTML = `${val} <svg viewBox="0 0 24 24" style="width:14px;height:14px;stroke:#9ca3af;fill:none;stroke-width:2.5;display:inline;"><polyline points="9 18 15 12 9 6"/></svg>`;
+      closeModal('modal-pref');
+      showToast(`${val} selected`, 'success');
+      if (key === 'mapstyle' && map && typeof L !== 'undefined') {
+        const tiles = { Standard: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', Dark: 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', Satellite: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', Terrain: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png' };
+        map.eachLayer(l => { if (l instanceof L.TileLayer) map.removeLayer(l); });
+        L.tileLayer(tiles[val] || tiles.Standard, { maxZoom: 19 }).addTo(map);
+      }
+    }
+
+    // ===== HISTORY =====
+    function openHistoryDetail(name, amount, dur, date) {
+      document.getElementById('hd-title').textContent = name;
+      document.getElementById('hd-body').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:0;margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Location</span><span style="font-weight:600;font-size:14px;">${name}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Date</span><span style="font-weight:600;font-size:14px;">${date}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #f3f4f6;"><span style="color:#9ca3af;font-size:13px;">Duration</span><span style="font-weight:600;font-size:14px;">${dur}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:12px 0;"><span style="color:#9ca3af;font-size:13px;">Amount</span><span style="font-weight:700;font-size:16px;color:#0d2137;">${amount}</span></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button onclick="rebookParking('${name}');closeModal('modal-history-detail')" style="padding:12px;background:#0d2137;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">↺ Rebook</button>
+      <button onclick="closeModal('modal-history-detail')" style="padding:12px;background:#fff;color:#374151;border:1.5px solid #e5e7eb;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">Close</button>
+    </div>`;
+      openModal('modal-history-detail');
+    }
+    function rebookParking(name) {
+      showToast(`Rebooking ${name}...`, 'success');
+      setTimeout(() => switchPage('booking'), 600);
+    }
+
+    // ===== FAQ =====
+    function toggleFaq(el) {
+      const ans = el.nextElementSibling;
+      ans.classList.toggle('open');
+    }
+
+    // ===== SUPPORT =====
+    function sendSupport() {
+      const subj = document.getElementById('support-subject').value.trim();
+      const msg = document.getElementById('support-msg').value.trim();
+      if (!subj || !msg) { showToast('Please fill all fields', 'error'); return; }
+      closeModal('modal-support');
+      showToast("Message sent! We'll reply within 24h", 'success');
+    }
+
+    // ===== TUTORIAL =====
+    function startTutorial() {
+      closeAllModals();
+      const steps = ['Welcome to ParkAI! 👋', 'Use the Map to find parking 🗺️', 'Tap a marker to Book 🅿️', 'Check Alerts for reminders 🔔', 'Manage everything in Profile 👤'];
+      let i = 0;
+      const show = () => { if (i < steps.length) { showToast(steps[i++]); setTimeout(show, 2800); } };
+      show();
+    }
+
+    function saveProfile() {
+      const name = document.getElementById('edit-name').value.trim();
+      const email = document.getElementById('edit-email').value.trim();
+      const phone = document.getElementById('edit-phone').value.trim();
+      if (!name || !email) { showToast('Name and email required', 'error'); return; }
+      userProfile.name = name;
+      userProfile.email = email;
+      userProfile.phone = phone;
+      updateProfileDisplay(name, email);
+      closeModal('modal-edit');
+      showToast('Profile updated!', 'success');
+      saveData();
+    }
+
+    // ===== SIGN IN / OUT =====
+    function showGooglePicker() {
+      document.getElementById('google-custom-input').style.display = 'none';
+      // Use overlay but keep z-index higher for picker
+      const overlay = document.getElementById('modal-overlay');
+      if (overlay) overlay.style.display = 'block';
+      document.getElementById('modal-google-picker').style.display = 'block';
+    }
+
+    function showGoogleCustomInput() {
+      document.getElementById('google-custom-input').style.display = 'block';
+    }
+
+    function selectGoogleAccount(name, email, initials) {
+      closeModal('modal-google-picker');
+      // Show loading state
+      const btn = document.querySelector('#page-signin button');
+      showToast('Signing in as ' + name + '...', '');
+      setTimeout(() => {
+        doGoogleSignIn(name, email, initials);
+      }, 1000);
+    }
+
+    function doCustomGoogleSignIn() {
+      const email = document.getElementById('google-custom-email').value.trim();
+      const name = document.getElementById('google-custom-name').value.trim();
+      if (!email || !name) { showToast('Please fill all fields', 'error'); return; }
+      if (!email.includes('@')) { showToast('Enter a valid email', 'error'); return; }
+      const initials = name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+      closeModal('modal-google-picker');
+      showToast('Signing in as ' + name + '...', '');
+      setTimeout(() => { doGoogleSignIn(name, email, initials); }, 1000);
+    }
+
+    function doGoogleSignIn(name, email, initials) {
+      userProfile.name = name || 'Google User';
+      userProfile.email = email || 'user@gmail.com';
+      userProfile.phone = '';
+      userProfile.loggedIn = true;
+      updateProfileDisplay(userProfile.name, userProfile.email);
+      saveData();
+      showToast('✅ Signed in with Google!', 'success');
+      setTimeout(() => switchPage('home'), 700);
+    }
+
+    function doSignUp() {
+      const email = document.getElementById('signin-email').value.trim();
+      const pass = document.getElementById('signin-pass').value.trim();
+      if (!email || !pass) { showToast('Please fill email & password', 'error'); return; }
+      if (pass.length < 6) { showToast('Password must be 6+ characters', 'error'); return; }
+      userProfile.name = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      userProfile.email = email;
+      userProfile.loggedIn = true;
+      updateProfileDisplay(userProfile.name, email);
+      saveData();
+      showToast('✅ Account created!', 'success');
+      setTimeout(() => switchPage('home'), 700);
+    }
+
+    function doSignIn() {
+      const email = document.getElementById('signin-email').value.trim();
+      const pass = document.getElementById('signin-pass').value.trim();
+      if (!email || !pass) { showToast('Please fill all fields', 'error'); return; }
+      userProfile.name = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+      userProfile.email = email;
+      userProfile.loggedIn = true;
+      updateProfileDisplay(userProfile.name, email);
+      saveData();
+      showToast('Welcome back! 👋', 'success');
+      setTimeout(() => switchPage('home'), 700);
+    }
+
+    function doSignOut() {
+      if (!confirm('Are you sure you want to sign out?')) return;
+      userProfile.loggedIn = false;
+      saveData();
+      switchPage('signin');
+      showToast('Signed out successfully');
+    }
+
+    // ===== LOT DETAIL =====
+    function openLotDetail(name, spots, color, price, dist, icon, status) {
+      document.getElementById('lot-detail-title').textContent = name;
+      const c = currencies.find(x => x.code === appCurrency) || currencies[0];
+      const priceNum = price.replace(/[^0-9.]/g, '');
+      document.getElementById('lot-detail-body').innerHTML = `
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
+      <div style="width:56px;height:56px;background:#f3f4f6;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;">${icon}</div>
+      <div>
+        <div style="font-size:16px;font-weight:700;color:#1a1a1a;">${name}</div>
+        <div style="display:flex;align-items:center;gap:6px;margin-top:4px;">
+          <div style="width:9px;height:9px;border-radius:50%;background:${color};"></div>
+          <span style="font-size:13px;color:#374151;">${status} · ${spots} spots</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;gap:10px;margin-bottom:16px;">
+      <div style="flex:1;background:#f9fafb;border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">DISTANCE</div>
+        <div style="font-size:15px;font-weight:700;color:#1a1a1a;">${dist}</div>
+      </div>
+      <div style="flex:1;background:#f9fafb;border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">RATE/HR</div>
+        <div style="font-size:15px;font-weight:700;color:#1a1a1a;">${c.symbol}${priceNum}</div>
+      </div>
+      <div style="flex:1;background:#f9fafb;border-radius:12px;padding:12px;text-align:center;">
+        <div style="font-size:11px;color:#9ca3af;margin-bottom:4px;">STATUS</div>
+        <div style="font-size:13px;font-weight:700;color:${color};">${status}</div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <button onclick="closeModal('modal-lot-detail');switchPage('booking')" style="padding:13px;background:#0d2137;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">🅿️ Book Now</button>
+      <button onclick="navigateToLot('${name}')" style="padding:13px;background:#fff;color:#0d2137;border:1.5px solid #e5e7eb;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:Inter,sans-serif;">🧭 Navigate</button>
+    </div>`;
+      openModal('modal-lot-detail');
+    }
+
+    function navigateToLot(name) {
+      closeAllModals();
+      const spot = realParkingData.find(s => s.name.toLowerCase().includes(name.split(' ')[0].toLowerCase()));
+      switchPage('home');
+      setTimeout(() => {
+        if (spot) drawRoute(myLat, myLng, spot.lat, spot.lng, name);
+        else showToast('🧭 Navigating to ' + name, 'success');
+      }, 300);
+    }
+
+    // ===== INIT =====
+    function startApp() {
+      if (typeof L === 'undefined') {
+        setTimeout(startApp, 100);
+        return;
+      }
+      loadData();
+      if (!userProfile.loggedIn) {
+        switchPage('signin');
+      } else {
+        switchPage('home');
+        initMap();
+      }
+    }
+
+    window.addEventListener('load', startApp);
+  </script>
+</body>
+
+</html>
